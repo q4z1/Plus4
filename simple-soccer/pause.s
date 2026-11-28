@@ -24,7 +24,7 @@
         .include "resident.inc"     ; (K_GO)
 
         .import joy, joy_read, krow, eng_init, frames
-        .import played, anew, whistle, score, game_min, enter
+        .import played, anew, whistle, score, game_min, enter, train
         .import sq8_lo, sq8_hi, qs_lo, qs_hi, qn_lo, qn_hi
         .import __BSS_RUN__, __LOWBSS_RUN__, __HIBSS2_RUN__, __HIBSS2_SIZE__
         .export pause_chk, pause, dbg_key, resume, squares, quit_a, border
@@ -71,11 +71,13 @@ pause:  jsr border               ; (not between the cut and its lines back)
         jsr page
         cmp #1
         bne @on
+        lda train               ; (training: none to save - the title
+        bne @no                 ; offers no CONTINUE for it)
         ldx #W_SAVE             ; SAVE THE MATCH? NO, YES
         jsr page
         bmi @on                 ; (the key: on with it)
         bne :+
-        jsr quit                ; NO (with the disk: never back)
+@no:    jsr quit                ; NO (with the disk: never back)
         jmp @on
 :       clc                     ; YES: the match to SAVE_AT (sv_tab: first
         jsr sv_move             ; K_REQ, K_CHOK, K_CH as they are), for

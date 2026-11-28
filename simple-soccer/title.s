@@ -38,7 +38,7 @@
         .import mus_start, mus_frame, mus_stop
         .importzp s_cnt
         .export title, teams, TEAMS_N
-        .export t_hook1, t_hook2, draw_menu, draw_lines, lines, t_league   ; (cup.s: the winner)
+        .export t_hook1, t_hook2, draw_menu, draw_lines, lines, look, l_lab, t_shown   ; (cup.s: the winner)
         .export hue_of, T_LOGO_ROW = LOGO_ROW, T_LOGO_COL = LOGO_COL ; (cup.s: its page)
         .exportzp t_ptr, t_s, t_d
         .export T_LEN_ROW = LEN_ROW, T_MODE_ROW = MODE_ROW, T_FIRE_ROW = FIRE_ROW
@@ -70,11 +70,13 @@ CUP_COL     = LOGO_COL + 12     ; the cup in the gap between the words,
 CUP_CODE    = '['               ; its four characters ([ \ ] ^),
 CUP_TOP     = $77               ; gold, lighter above as the letters
 CUP_FOOT    = $57
-SUB_ROW     = 4
-LEN_ROW     = 6
-PLAYERS_ROW = 7
-MODE_ROW    = 8
+SUB_ROW     = 3                 ; (under the name: a row free above the menu)
+LEN_ROW     = 5
+PLAYERS_ROW = 6
+MODE_ROW    = 7
+GAME_ROW    = 8                 ; (CONTINUE or NEW, under the mode)
 MORE_ROW    = 9                 ; (TEAM SETTINGS, MAIN SETTINGS)
+.assert MORE_ROW = LEN_ROW + 4, error, "the menu's rows one after the other (show_rows)"
 FORMS       = 11                ; formations to choose: data/tactics.txt's
                                 ; ten, then RANDOM
 LINE_COL    = 7                 ; (their text,
@@ -342,22 +344,20 @@ title_on:
         beq @down
         jsr first               ; (not past the first line)
         beq @down
-        dec t_row
-        jsr hole                ; (the second page's empty line: over it)
-        bne :+
-        dec t_row
-:       jsr show_rows
+:       dec t_row
+        jsr hole                ; (the empty lines: over them)
+        beq :-
+        jsr show_rows
 @down:  lda t_new
         and #J_DOWN
         beq @side
         lda t_row
         cmp t_last              ; (the away team's: not in a league of one)
         beq @side
-        inc t_row
+:       inc t_row
         jsr hole
-        bne :+
-        inc t_row
-:       jsr show_rows
+        beq :-
+        jsr show_rows
 @side:  lda t_new               ; left, right: the choice on it
         and #J_LEFT | J_RIGHT
         beq @next
@@ -381,20 +381,12 @@ title_on:
         jsr split
         jmp @wait
 @go:    jsr mus_stop
-        lda t_train             ; the league: its page from the disk
-        cmp #MODE_LEAGUE        ; (cup.s) - a new one or the one going on
-        bcc :+
-        sbc #MODE_LEAGUE - K_NEW    ; (carry set)
-        cmp #K_ON               ; (CONTINUE: a saved match first)
-        bne @req
-        ldx L_SAVED
-        beq @req
-        lda #K_RESUME
-@req:   sta K_REQ
-        jmp K_GO
-:       lda #K_TITLE            ; a match, training: back here after
-        sta K_REQ
-        jmp chosen
+        ldx t_train             ; the league, a new one or the one going
+        lda req_of,x            ; on: its page from the disk (cup.s); the
+        sta K_REQ               ; match saved: from the disk too, cup.s
+        beq :+                  ; kicks it off; a match, training: back
+        jmp K_GO                ; here after (K_TITLE)
+:       jmp chosen
 
 ; home_stick: the joystick used in the title the home team's (K_HOME):
 ; the away one's pushed or pressed while the home one's is not, they
@@ -420,8 +412,8 @@ home_stick:
 ; ports' line with both ports - two players, or CONTINUE. Y t_train.
 lp_dig: ldx t_two               ; (X: 0, 1, '-' less '1')
         lda t_train
-        cmp #MODE_ON
-        bne :+
+        cmp #MODE_ON            ; (MODE_ON, MODE_SAVED)
+        bcc :+
         ldx #<('-' - '1')
 :       txa
         clc
@@ -434,7 +426,7 @@ lp_dig: ldx t_two               ; (X: 0, 1, '-' less '1')
         cpy #MODE_TRAIN
         beq :+
         cpy #MODE_ON
-        bne :++
+        bcc :++
 :       lda #'-'
 :       sta TCODE + LEN_ROW * 40 + VALUE_COL
         rts
@@ -453,32 +445,6 @@ ports_dig:
         sta TCODE + PORTS_ROW * 40 + PORTS_COL + P_AWAY
 @done:  rts
 
-; t_league: (cup.s's win_key) a league's winner's page left - the players'
-; teams again, LEAGUE (Luca: the league's first and second stayed the
-; title's teams): the texts but the teams' (lines up to l_lab), then look
-; as from none - the home team's flag, frame, name, the away team's as
-; the league has them, only what stays drawn. In MAIN: no room in the title.
-t_league:
-        ldx #1
-:       lda L_TEAM,x
-        sta t_team,x
-        dex
-        bpl :-
-        lda #MODE_LEAGUE
-        sta t_train
-        lda l_lab
-        pha
-        lda #$FF
-        sta t_shown
-        sta l_lab
-        lda #<lines
-        sta t_ptr
-        lda #>lines
-        sta t_ptr + 1
-        jsr draw_lines
-        pla
-        sta l_lab
-        jmp look
         .segment "TITLE"
 
 ; k_init: the choices kept from the match before (K_CH), the first time
@@ -528,21 +494,32 @@ k_init:
         lda K_MAGIC + 1
         cmp #K_MAGIC_1
         bne @none
-        inx                     ; (a new league)
-        lda L_ON                ; (CONTINUE: a league going on, or a match
-        ora L_SAVED             ; saved: L_SAVED 1 or 4)
-        beq @set
-        inx                     ; (and the one going on)
+        lda L_SAVED             ; CONTINUE for a match: one saved (bit 0)
+        lsr a
+        bcc :+
+        lda #MODE_SAVED
+        sta alt_of + MODE_MATCH
+:       lda L_ON                ; for the league: one going on
+        beq :+
+        lda #MODE_ON
+        sta alt_of + MODE_LEAGUE
+:       inx                     ; (the league)
         bne @set
 @none:  lda #K_TITLE            ; (a test: nothing of cup.s)
         sta K_REQ
 @set:   stx t_modes
-        cpx t_train             ; (the one last time no more: a match)
-        bcs :+
-        lda #MODE_MATCH
+        ldy t_train             ; the mode last time - its CONTINUE if
+        ldx base_of,y           ; there is one (Luca: CONTINUE first), as
+        cpx t_modes             ; it may be no more; the league with no
+        bcc :+                  ; disk a match
+        beq :+
+        ldx #MODE_MATCH
+:       lda alt_of,x
         sta t_train
-:       rts
+        rts
 
+        .segment "TITLELO"      ; (the choosing's only: under $C000, where a
+                                ; saved match taken up goes - simple-soccer.cfg)
 ; look: the teams as the mode has them - in a league of one player no
 ; away team (its flag and frame, its name, "VS" gone, its line not to be
 ; chosen: t_last), "PLAYER 1" over his; with two players "PLAYER 1" and
@@ -551,8 +528,8 @@ k_init:
 look:   ldy #0                  ; (HOME and AWAY)
         lda t_train             ; (CONTINUE: no teams - the match is the
         ldx #$FE                ; league's next or the one saved; nor
-        cmp #MODE_ON            ; their settings: t_last the mode's line)
-        beq @set
+        cmp #MODE_ON            ; their settings: t_last the second line)
+        bcs @set
         ldx #1                  ; (the away team shown)
         ldy t_two               ; (two players: theirs, Y 1)
         bne @set
@@ -634,6 +611,8 @@ t_player:   .byte "PLAYER 1"
 .assert FLAG_ROW + DROP - 1 = FLAG_ROW + FLAG_H, error, "look: VS in the away frame's top row"
 .assert MORE_ROW + 10 > FLAG_ROW + DROP + 3 && MORE_ROW = FLAG_ROW - 2, error, "look: the rows CONTINUE blanks"
 
+        .segment "TITLE"
+
 ; t_hook1, t_hook2: as the title is loaded nothing (none, C clear); after
 ; a match cup.s makes them jumps to its winner's page (cup.s WIN): drawn
 ; once the title is, and the stick its own till fire leaves it
@@ -696,11 +675,19 @@ show_rows:
         sbc #>(TCODE - TCOL)
         sta t_dst + 1
         pla
-        ldy #26
+        ldy #MENU_W - 1
 :       sta (t_dst),y
         dey
         bpl :-
-        bmi @next
+        cpx #GAME_ROW - LEN_ROW ; (the second line: its first t_gv columns
+        bne @next               ; the background's - none of it, or only
+        ldy t_gv                ; the note not)
+        beq @next
+        lda #C_BG
+:       dey
+        sta (t_dst),y
+        bne :-
+        beq @next
 @team:  ldy field_at - MENU_N,x  ; "<" and ">" round the name (its label,
                                 ; HOME, PLAYER 1 ..., white throughout)
         sta TCOL + NAME_ROW * 40 - 1,y
@@ -718,23 +705,27 @@ show_values:
         lda t_page
         bne @forms
         jsr lp_dig              ; (MAIN: the length, the players)
-        cpy #MODE_ON            ; (CONTINUE with a match saved: RESUME -
-        bne :+                  ; Luca could not tell what it took up)
-        lda L_SAVED
+        ldx base_of,y           ; the second line: none if the mode has
+        lda alt_of,x            ; no CONTINUE, else CONTINUE or NEW - the
+        stx t_f                 ; note that the league going on goes too
+        ldy #MENU_W             ; with NEW (show_rows: its columns
+        cmp t_f                 ; hidden)
         beq :+
-        iny
-:       tya                     ; (the mode's name: MODE_W letters)
-        asl a
-        asl a
-        asl a
-        ora #MODE_W - 1
-        tay
-        ldx #MODE_W - 1
-:       lda modes,y
-        sta TCODE + MODE_ROW * 40 + VALUE_COL,x
-        dey
-        dex
-        bpl :-
+        ldy #NOTE_W
+        lda t_train
+        cmp #MODE_LEAGUE
+        bne :+
+        ldy #0
+:       sty t_gv
+        txa                     ; (the mode's name, the first line's)
+        ldy #MODE_W - 1
+        jsr put_mode
+        lda #MODE_ON - 1        ; (CONTINUE from MODE_ON on, else NEW)
+        cmp t_train
+        lda #4
+        sbc #0
+        ldy #40 + MODE_W - 1
+        jsr put_mode
         ldx #PORTS_W - 1
 :       lda ports_1,x
         ldy t_c                 ; (lp_dig's)
@@ -743,7 +734,8 @@ show_values:
 :       sta TCODE + PORTS_ROW * 40 + PORTS_COL,x
         dex
         bpl :--
-        jmp ports_dig
+        jsr ports_dig
+        jmp show_rows           ; (the second line's colours: t_gv)
 @forms: ldx #0                  ; (X: the home line's place, the away's
         ldy t_form              ; 40 on)
         jsr @name
@@ -765,13 +757,32 @@ show_values:
         bne :-
         rts
 
-; draw_menu: the four lines at the top, the page's (t_page)
+; put_mode: name A of modes (MODE_W letters) on the mode's line, Y
+; MODE_W - 1, or the one under it, Y 40 + MODE_W - 1
+put_mode:
+        asl a
+        asl a
+        asl a
+        ora #MODE_W - 1
+        tax
+        lda #MODE_W
+        sta t_i
+:       lda modes,x
+        sta TCODE + MODE_ROW * 40 + VALUE_COL,y
+        dex
+        dey
+        dec t_i
+        bne :-
+        rts
+
+; draw_menu: the five lines at the top, the page's (t_page)
 draw_menu:
         ldx #MENU_W - 1
         lda #' '
 :       sta TCODE + LEN_ROW * 40 + LINE_COL,x
         sta TCODE + PLAYERS_ROW * 40 + LINE_COL,x
         sta TCODE + MODE_ROW * 40 + LINE_COL,x
+        sta TCODE + GAME_ROW * 40 + LINE_COL,x
         sta TCODE + MORE_ROW * 40 + LINE_COL,x
         dex
         bpl :-
@@ -1210,9 +1221,10 @@ draw_names:
         bpl @side
         rts
 
-MENU_N      = 4                 ; the lines to choose on: four at the top
+MENU_N      = 5                 ; the lines to choose on: five at the top
 ROWS        = MENU_N + 2        ; (the page's), the home team, the away team
 MENU_W      = 27
+NOTE_W      = 12                ; (its "OLD ONE GOES": menu_1)
 menu_lo:    .byte <menu_1, <menu_2
 menu_hi:    .byte >menu_1, >menu_2
 team22:     .byte 0, 22         ; (each team's part of tac_*)
@@ -1234,6 +1246,8 @@ menu_1: .byte LEN_ROW, LINE_COL, C_TEXT
         .byte "PLAYERS:", 0
         .byte MODE_ROW, LINE_COL, C_TEXT
         .byte "MODE:", 0
+        .byte GAME_ROW, LINE_COL, C_TEXT    ; (shown with NEW for the league
+        .byte "OLD ONE GOES", 0            ; going on only: show_rows)
         .byte MORE_ROW, LINE_COL, C_TEXT
         .byte "TEAM SETTINGS >", 0
         .byte $FF
@@ -1245,7 +1259,7 @@ menu_2: .byte LEN_ROW, LINE_COL, C_TEXT
         .byte "< MAIN SETTINGS", 0
         .byte $FF
         .segment "TITLE"
-arrows_n:   .byte 3 * 40, 2 * 40
+arrows_n:   .byte 4 * 40, 2 * 40
 field_at:   .byte NAME_COL, TEXT_DROP * 40 + NAME_COL       ; (the away side's lower)
 .assert TEXT_DROP * 40 + NAME_COL + FIELD_W < 256, error, "field_at"
 flag_lo:    .byte <(TCODE + FLAG_ROW * 40 + HOME_COL), <(TCODE + (FLAG_ROW + DROP) * 40 + AWAY_COL)
@@ -1261,13 +1275,18 @@ MODE_W      = * - modes
             .byte "TRAINING"
             .byte "LEAGUE  "
             .byte "CONTINUE"
-            .byte "RESUME  "    ; (MODE_ON, a match saved: show_values)
+            .byte "NEW     "    ; (the second line's: show_values)
 .assert * - modes = MODE_W * 5, error, "modes: not MODE_W each"
 .assert MODE_W = 8, error, "modes: 8 letters each (show_values)"
-MODE_MATCH  = 0
-MODE_TRAIN  = 1
-MODE_LEAGUE = 2                 ; a new league (cup.s: K_NEW)
-MODE_ON     = 3                 ; the league going on (K_ON)
+MODE_MATCH  = 0                 ; t_train: a new match,
+MODE_TRAIN  = 1                 ;   training,
+MODE_LEAGUE = 2                 ;   a new league (cup.s: K_NEW),
+MODE_ON     = 3                 ;   the league going on (K_ON),
+MODE_SAVED  = 4                 ;   the match saved (K_RESUME) - the
+                                ;   last two the first line's MATCH and
+                                ;   LEAGUE with the second's CONTINUE
+base_of:    .byte MODE_MATCH, MODE_TRAIN, MODE_LEAGUE, MODE_LEAGUE, MODE_MATCH
+req_of:     .byte K_TITLE, K_TITLE, K_NEW, K_ON, K_RESUME   ; (title's @go)
 ch_first:   .byte 0, 0, MODE_MATCH, 0, 3, 0, 0  ; (k_init: K_CH's order)
 
         .rodata
@@ -1347,6 +1366,11 @@ t_ccol:     .byte 0
 t_bank:     .byte 0, 0          ; each side's set of codes shown
 t_page:     .byte 0             ; the four lines' page: 0 the first
 t_modes:    .byte 0             ; the last mode there is to choose (k_init)
+alt_of:     .byte MODE_MATCH, MODE_TRAIN, MODE_LEAGUE   ; each mode's
+                                ; CONTINUE if there is one (k_init: a match
+                                ; saved, the league going on), else itself
+t_gv:       .byte 0             ; show_values': the second line's columns
+                                ; hidden - none, the note's, all (show_rows)
 t_shown:    .byte 1             ; look's: 1 the away team shown, 0 not
 t_lab:      .byte 0             ;   1 "PLAYER 1" / "2", 0 "HOME" / "AWAY"
 t_last:     .byte ROWS - 1      ;   the last line to choose
@@ -1435,22 +1459,29 @@ formations:
 ; lp_dig), else the length's; Z set if it is on it
 first:  ldx #0
         lda t_train
-        cmp #MODE_ON
-        bne :+
+        cmp #MODE_ON            ; (MODE_ON, MODE_SAVED)
+        bcc :+
         ldx #2
 :       cpx t_row
         rts
 
-; hole: Z set if t_row is the second page's empty line (MODE_ROW's)
+; hole: Z set if t_row is a line not to be on - the second page's empty
+; ones (MODE_ROW's, GAME_ROW's), the first page's second line while it is
+; hidden (show_values: nothing to continue)
 hole:
-        lda t_page
-        beq :+
         lda t_row
+        ldx t_page
+        bne :+
+        cmp #GAME_ROW - LEN_ROW
+        bne @rts
+        lda t_gv
+        cmp #MENU_W
+@rts:   rts
+:       and #$FE
         cmp #2
         rts
-:       lda #1                  ; (Z clear)
-        rts
 
+        .segment "TITLELO"
 ; change: the choice on line X a step left (A 0) or right; carry set if a
 ; team changed (its shirts worked out anew)
 change:
@@ -1460,7 +1491,7 @@ change:
 :
         ldy t_page
         bne @page2
-        cpx #3
+        cpx #4
         beq @to2
         cpx #1
         beq @players
@@ -1485,21 +1516,28 @@ change:
 :       sta t_two
         clc
         rts
-@more:  cpx #2
-        bne @team
-        tay                     ; a match, training, the league (k_init:
-        beq :+                  ; what there is)
-        lda t_train
-        cmp t_modes
+@more:  ldy t_train             ; (the mode its first line's)
+        cpx #2
+        bne @game
+        ldx base_of,y           ; a match, training, the league (k_init:
+        tay                     ; what there is) - each one's CONTINUE
+        beq :+                  ; if it has one
+        cpx t_modes
         bcs @done
-        inc t_train
+        inx
+        bne @alt
+:       dex
+        bmi @done
+@alt:   lda alt_of,x
+@set:   sta t_train
         clc
         rts
-:       lda t_train
-        beq @done
-        dec t_train
-        clc
-        rts
+@game:  ldx base_of,y           ; the second line: CONTINUE, NEW - the
+        lda alt_of,x            ; mode's CONTINUE or itself (k_init;
+        cmp t_train             ; hidden if it has none: hole)
+        bne @set
+        txa
+        bcs @set
 @to2:   tay                     ; TEAM SETTINGS: right, the second page
         beq @done
         lda #1
@@ -1507,7 +1545,7 @@ change:
         jsr draw_menu
         clc
         rts
-@page2: cpx #3                  ; MAIN SETTINGS: left, the first page
+@page2: cpx #4                  ; MAIN SETTINGS: left, the first page
         bne @form
         tay
         bne @done
@@ -1559,6 +1597,8 @@ change:
         jsr kits
         sec
         rts
+
+        .segment "TITLE"
 
 ; own_form: side X's formation the one its team has in Sensible Soccer
 ; (teams: the level's byte, 16 times it). Keeps X.

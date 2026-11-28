@@ -4169,23 +4169,14 @@ mul_set:
         sta z_qnh
         rts
 
-        .segment "SQUARES"      ; (each table on a page of its own)
-qs_lo:                          ; n * n / 4, n = 0..511
-        .repeat 512, I
-        .byte <(I * I / 4)
-        .endrepeat
-qs_hi:
-        .repeat 512, I
-        .byte >(I * I / 4)
-        .endrepeat
-qn_lo:                          ; (n - 255)^2 / 4, n = 0..511
-        .repeat 512, I
-        .byte <((I - 255) * (I - 255) / 4)
-        .endrepeat
-qn_hi:
-        .repeat 512, I
-        .byte >((I - 255) * (I - 255) / 4)
-        .endrepeat
+        .segment "SQUARES"      ; (each table on a page of its own; pause.s
+                                ; squares works them out at each start: no
+                                ; room in the file - the title's code is
+                                ; there till then, simple-soccer.cfg)
+qs_lo:  .res 512                ; n * n / 4, n = 0..511
+qs_hi:  .res 512
+qn_lo:  .res 512                ; (n - 255)^2 / 4, n = 0..511
+qn_hi:  .res 512
         .code
 
 ; ---- the other players ----------------------------------------------------

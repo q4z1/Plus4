@@ -17,20 +17,25 @@ what:  back    a match to its full time, fire: the title again, the
                (saved as over, no word of it: Luca); fire on the winner's
                page: the title with the players' teams, LEAGUE (not the
                league's first and second)
-       ask     LEAGUE with a league going on: the question - kept, then
-               on the title CONTINUE to LEAGUE by the stick (the home
-               team's frame and name, nothing of the away team's, its
-               line in reach), then a new one
-       keepsave a match saved beside a league: a league's - KEEP the
-               title (CONTINUE takes it up), a new league drops it; a
-               match's - KEEP the page, a new league keeps it
+       ask     a league going on, nothing saved: MODE alone (the second
+               line hidden, passed over); LEAGUE comes with CONTINUE -
+               its page as it was; back, the second line to NEW, its note
+               (the home team's frame and name, nothing of the away
+               team's, its line in reach); fire: a new league at once, no
+               question
+       keepsave a match and a league's match saved, each its own file:
+               MATCH, CONTINUE first; LEAGUE, CONTINUE - the page with
+               RESUME THE MATCH; LEAGUE, NEW drops the league's only
        look    the title's teams as the mode has them (the league: no
                away team with one player; PLAYER 1 and 2 with two)
        quit    a match left from its pause (pause.s): RUN/STOP, QUIT, not
                saved - the title, no winner's page; then a league's match so:
-               its page, the league as it was
-       savegame a match saved from its pause (QUIT, YES): the title, a
-               match saved (L_SAVED); CONTINUE - the match as it was
+               its page, the league as it was; then training: QUIT, no
+               SAVE THE MATCH? - the title, nothing saved
+       savegame a match saved from its pause (QUIT, YES): the title,
+               MATCH, CONTINUE first - the match as it was; then a
+               league's match saved ("lmatch"): LEAGUE, CONTINUE, its
+               page's RESUME THE MATCH - played out, its result in it
        reset   the title's choices in RAM (LEAGUE, two teams, 7 minutes,
                two players), a soft reset, the disk loaded anew: the
                title the first time's again (Luca: the same team and
@@ -118,12 +123,13 @@ def winner(v, head, second, vs, name):
     t = title_text(v)
     print('\n'.join(l for l in t if l))
     v.screenshot(os.path.join(CACHE, f'league-{name}.png'))
-    assert head in t[6] and second in t[8] and vs in t[14], 'not the winner\'s page'
-    assert not t[4].strip() and not t[22].strip() and not t[24].strip(), 'the foot still there'
+    assert head in t[5] and second in t[7] and vs in t[14], 'not the winner\'s page'
+    assert not t[3].strip() and not t[8].strip() and not t[22].strip() and not t[24].strip(), \
+        'the foot (or the second line) still there'
     press(v)
     v.run_for(1)
     t = title_text(v)
-    assert 'MATCH LENGTH' in t[6] and 'VS' in t[14] and 'KICK OFF' in t[20] and 'PORT' in t[22], \
+    assert 'MATCH LENGTH' in t[5] and 'VS' in t[14] and 'KICK OFF' in t[20] and 'PORT' in t[22], \
         'not the title after it'
     v.screenshot(os.path.join(CACHE, f'league-{name}-title.png'))
 
@@ -329,8 +335,10 @@ def savegame(v):
     print('saved: L_SAVED', lg[42], 'sum ok', sum(lg) & 255 == 0)
     assert lg[42] == 1 and sum(lg) & 255 == 0, 'not saved'
     v.screenshot(os.path.join(CACHE, 'league-save-title.png'))
-    v.poke(K_CH + 2, [3])                   # CONTINUE
-    press(v)
+    t = title_text(v)
+    assert ram(v, K_CH + 2, 1) == [4] and 'MATCH' in t[7] and 'CONTINUE' in t[8], \
+        'the match saved: not MATCH, CONTINUE first'
+    press(v)                                # MATCH, CONTINUE
     ball_turns(v, lambda: paused(v), 'the match taken up')
     resumed(v)
     wait(v, lambda: in_match(v), 'the match again', 240)
@@ -374,8 +382,14 @@ def savegame(v):
     wait(v, lambda: at_title(v), 'the title after saving', 240)
     v.run_for(1)
     assert ram(v, L_BLOCK + 42, 1)[0] == 4, 'the league\'s match not saved as a league\'s'
-    v.poke(K_CH + 2, [3])                   # CONTINUE: the match
+    v.poke(K_CH + 2, [3])                   # LEAGUE, CONTINUE: its page,
+    press(v)                                # RESUME THE MATCH there
+    wait(v, lambda: on_page(v), 'the page with the match saved', 180)
+    v.run_for(2)
+    lines = page(v, 'save-league-page')
+    assert 'RESUME THE MATCH' in lines[23], 'not RESUME THE MATCH'
     press(v)
+    ball_turns(v, lambda: paused(v), 'the league\'s match taken up')
     resumed(v)
     wait(v, lambda: in_match(v), 'the league match again', 240)
     full_time(v, [4, 0])
@@ -400,7 +414,7 @@ def quit_(v):
     v.run_for(1)
     t = title_text(v)
     v.screenshot(os.path.join(CACHE, 'league-quit-title.png'))
-    assert 'MATCH LENGTH' in t[6] and 'KICK OFF' in t[20], 'not the title (a winner\'s page?)'
+    assert 'MATCH LENGTH' in t[5] and 'KICK OFF' in t[20], 'not the title (a winner\'s page?)'
     print('quit: the title, no winner\'s page')
     going = ram(v, L_BLOCK + 1, 1)[0] == 1  # (one going on: CONTINUE)
     v.poke(K_CH, [0, 0, 3 if going else 2, GER, BRA, 0, 0])   # LEAGUE: Germany
@@ -417,6 +431,26 @@ def quit_(v):
     print('league before', before, '\nleague after ', after)
     assert after == before, 'the league changed'
     print('quit: the league\'s page, the match still to play')
+    # training: QUIT, no SAVE THE MATCH? (Luca, 28.11.: none to continue)
+    press(v, DOWN)
+    press(v)                                # BACK TO THE TITLE
+    wait(v, lambda: at_title(v), 'the title', 180)
+    v.run_for(1)
+    v.poke(K_CH, [0, 0, 1, CAN, CRO, 2, 3])     # training
+    press(v)
+    wait(v, lambda: in_match(v), 'the training', 60)
+    v.run_for(1)
+    v.poke(lab['dbg_key'], [0x80])
+    wait(v, lambda: paused(v), 'the pause', 30)
+    v.poke(lab['dbg_key'], [0])
+    v.run_for(0.5)
+    press(v, DOWN)
+    press(v)                                # QUIT: the title at once
+    wait(v, lambda: at_title(v), 'the title after training', 180)
+    v.run_for(1)
+    lg = ram(v, L_BLOCK, 43)
+    assert lg[42] & 1 == 0 and v.mem(lab['alt_of'], 1) == [0], 'training saved'
+    print('quit: training left, no question, nothing saved')
 
 
 SECTORS = [0] + [21] * 17 + [19] * 7 + [18] * 6 + [17] * 5
@@ -452,8 +486,8 @@ def saved(drive):
         wait(v, lambda: at_title(v), 'the title')
         v.run_for(1)
         assert ram(v, L_BLOCK, 42) == lg, 'the league not loaded'
-        print('modes up to', v.mem(lab['t_modes'], 1))
-        assert v.mem(lab['t_modes'], 1)[0] == 3, 'no CONTINUE'
+        print('modes up to', v.mem(lab['t_modes'], 1), 'CONTINUEs', v.mem(lab['alt_of'], 3))
+        assert v.mem(lab['alt_of'] + 2, 1)[0] == 3, 'no CONTINUE for the league'
         v.poke(K_CH + 2, [3])
         press(v)
         wait(v, lambda: on_page(v), 'the page', 180)
@@ -534,8 +568,8 @@ def two(drive):
         text = '\n'.join(t)
         assert 'LEAGUE' in text and 'GERMANY' in text and 'ITALY' in text and 'PLAYER 2' in text \
             and 'AUSTRALIA' not in text, 'the title not the players\' league'
-        print('modes up to', v.mem(lab['t_modes'], 1), 'choices', ram(v, K_CH, 7))
-        assert v.mem(lab['t_modes'], 1)[0] == 2, 'CONTINUE after the end'
+        print('CONTINUEs', v.mem(lab['alt_of'], 3), 'choices', ram(v, K_CH, 7))
+        assert v.mem(lab['alt_of'] + 2, 1)[0] == 2, 'CONTINUE after the end'
     finally:
         v.stop()
 
@@ -551,85 +585,94 @@ def team_name(v, i):
 
 
 def continue_to_league(v):
-    """on the title in CONTINUE: down to MODE, left - LEAGUE with one
-    player as it is from MATCH (Luca, 24.11.: the flags flickered; the
-    home flag came without its frame and name, the team's line out of
-    reach). Under CONTINUE the length and the players "-", out of the
-    stick's reach, the ports' line both ports' (Luca, 26.11.: he set one
-    player, CONTINUE went on with two); from LEAGUE on theirs again"""
+    """on the title in LEAGUE, CONTINUE (the stick on MODE): the second
+    line CONTINUE, the length and the players "-", out of the stick's
+    reach, the ports' line both ports' (Luca, 26.11.: he set one player,
+    CONTINUE went on with two); down to it, left: NEW, with its note that
+    the league going on goes - the length's and the players' digits
+    theirs again, the home team there with its flag's frame and name, its
+    line in reach (Luca, 24.11.: the flags flickered; the home flag came
+    without its frame and name)"""
     assert v.mem(K_CH + 2, 1)[0] == 3 and v.mem(lab['t_row'], 1)[0] == 2, 'not on MODE'
     t = title_text(v)
-    print('CONTINUE:\n' + '\n'.join(t[6:9] + t[22:23]))
-    assert t[6][24] == '-' and t[7][24] == '-', 'CONTINUE: the length or the players shown'
+    print('CONTINUE:\n' + '\n'.join(t[5:10] + t[22:23]))
+    assert t[5][24] == '-' and t[6][24] == '-', 'CONTINUE: the length or the players shown'
     assert 'HOME: PORT' in t[22], 'CONTINUE: not both ports'
-    assert 'CONTINUE' in t[8], 'nothing saved: not CONTINUE'
+    assert 'LEAGUE' in t[7] and 'CONTINUE' in t[8], 'not LEAGUE, CONTINUE'
+    assert v.mem(lab['t_gv'], 1)[0] == 12, 'CONTINUE: the note shown, or the line hidden'
     press(v, UP)
     press(v, 0x08)                      # (RIGHT: on the length's, 7 minutes)
     assert v.mem(lab['t_row'], 1)[0] == 2, 'up past MODE'
     sel = ram(v, K_CH, 2)
-    press(v, DOWN)
-    press(v, DOWN)
-    press(v, 0x04)                      # LEFT: LEAGUE
+    press(v, DOWN)                      # the second line
+    assert v.mem(lab['t_row'], 1)[0] == 3, 'not down to CONTINUE'
+    press(v, 0x04)                      # LEFT: NEW
     v.run_for(0.5)
     t = title_text(v)
-    assert t[6][24] == '357'[sel[0]] and t[7][24] == '12'[sel[1]], 'LEAGUE: not the digits'
+    assert v.mem(K_CH + 2, 1)[0] == 2 and 'NEW' in t[8] and 'OLD ONE GOES' in t[8], 'not NEW'
+    assert v.mem(lab['t_gv'], 1)[0] == 0, 'NEW: the note not shown'
+    assert t[5][24] == '357'[sel[0]] and t[6][24] == '12'[sel[1]], 'NEW: not the digits'
     press(v, UP)
     press(v, UP)
-    assert v.mem(lab['t_row'], 1)[0] == 0, 'LEAGUE: not up to the length'
+    press(v, UP)
+    assert v.mem(lab['t_row'], 1)[0] == 0, 'NEW: not up to the length'
     press(v, DOWN)
     press(v, DOWN)
     t = title_text(v)
-    print('CONTINUE to LEAGUE:\n' + '\n'.join(t[8:19]))
-    v.screenshot(os.path.join(CACHE, 'league-continue-to-league.png'))
+    print('LEAGUE, NEW:\n' + '\n'.join(t[7:19]))
+    v.screenshot(os.path.join(CACHE, 'league-continue-to-new.png'))
     home = team_name(v, ram(v, K_CH + 3, 1)[0])
     codes = v.mem(0xEC00, 1000)
-    assert 'LEAGUE' in t[8] and 'TEAM SETTINGS' in t[9], 'not LEAGUE'
+    assert 'LEAGUE' in t[7] and 'TEAM SETTINGS' in t[9], 'not LEAGUE'
     assert 'PLAYER 1' in t[11] and home in t[12], 'the home team\'s name not there'
     assert codes[10 * 40 + 4] == 0 and codes[14 * 40 + 4] == 5, 'the home flag\'s frame not there'
     assert 'VS' not in t[14] and not t[15].strip() and not t[16].strip() and \
         not t[17].strip() and codes[14 * 40 + 28] == 32, 'the away team\'s things there'
-    assert v.mem(lab['t_last'], 1)[0] == 4, 'the team\'s line out of reach'
-    for _ in range(3):
+    assert v.mem(lab['t_last'], 1)[0] == 5, 'the team\'s line out of reach'
+    for _ in range(4):
         press(v, DOWN)
-    assert v.mem(lab['t_row'], 1)[0] == 4, 'not down to the team'
+    assert v.mem(lab['t_row'], 1)[0] == 5, 'not down to the team'
 
 
 def ask(drive):
-    """LEAGUE chosen with a league going on: its page and the question;
-    kept (fire: the first choice) - its page with its own menu (Luca,
-    28.11.: KEEP went to the title, CONTINUE), back from there at the
-    title, CONTINUE, the league as it was; then a new one (down, fire)"""
+    """a league going on, nothing saved: the title MATCH (no second line);
+    LEAGUE, CONTINUE (the stick: right twice) its page with its own menu,
+    back from there at the title, LEAGUE, CONTINUE, the league as it was;
+    then LEAGUE, NEW - a new one at once, no question (Luca, 28.11.: one
+    model - the title chooses, the page only shows)"""
     lg = [0, 1, 0, 0, 0, 0] + LG_TEAMS + [0x13, 0x21, 0x00, 0x03] + [255] * 24
     lg[0] = -sum(lg[1:]) & 255
     v = boot_with(lg, drive)
     try:
-        v.poke(K_CH + 2, [2])               # LEAGUE
+        assert ram(v, K_CH + 2, 1) == [0] and v.mem(lab['t_gv'], 1)[0] == 27, \
+            'nothing saved: not MATCH, or a second line'
+        assert v.mem(lab['alt_of'], 3) == [0, 1, 3], 'not the league\'s CONTINUE only'
+        assert v.mem(lab['t_row'], 1)[0] == 0, 'not on the length'
+        press(v, DOWN)
+        press(v, DOWN)                      # MODE (the second line hidden:
+        press(v, DOWN)                      # over it, to TEAM SETTINGS)
+        assert v.mem(lab['t_row'], 1)[0] == 4, 'the hidden second line chosen'
+        press(v, UP)
+        press(v, 0x08)
+        press(v, 0x08)                      # (RIGHT: training, the league)
+        assert ram(v, K_CH + 2, 1) == [3], 'LEAGUE: not CONTINUE first'
         press(v)
-        wait(v, lambda: on_page(v), 'the question', 180)
+        wait(v, lambda: on_page(v), 'the page', 180)
         v.run_for(2)
         lines = page(v, 'ask')
-        assert 'WOULD TAKE' in lines[20] and 'KEEP THIS LEAGUE' in lines[23], 'no question'
-        press(v)                            # keep it
-        wait(v, lambda: on_page(v) and 'PLAY THE NEXT MATCH' in screen(v)[23], 'the page kept', 60)
-        v.run_for(1)
-        lines = page(v, 'ask-kept')
-        assert 'NEXT: BELGIUM - GERMANY' in lines[20] and 'BACK TO THE TITLE' in lines[24] and \
-            not any('KEEP' in l or 'ONE LEAGUE ONLY' in l for l in lines), 'KEEP: not the league\'s page'
-        assert ram(v, L_BLOCK, 42) == lg, 'KEEP: the league changed'
+        assert 'NEXT: BELGIUM - GERMANY' in lines[20] and 'PLAY THE NEXT MATCH' in lines[23] and \
+            'BACK TO THE TITLE' in lines[24] and \
+            not any('KEEP' in l or 'ONE LEAGUE ONLY' in l for l in lines), 'CONTINUE: not the league\'s page'
+        assert ram(v, L_BLOCK, 42) == lg, 'CONTINUE: the league changed'
         press(v, DOWN)
         press(v)                            # BACK TO THE TITLE
         wait(v, lambda: at_title(v), 'the title', 180)
         v.run_for(1)
         ch = ram(v, K_CH, 7)
-        print('kept: choices', ch, 'modes', v.mem(lab['t_modes'], 1))
-        assert ch[2] == 3 and ram(v, L_BLOCK, 42) == lg, 'not kept'
+        print('back: choices', ch, 'CONTINUEs', v.mem(lab['alt_of'], 3))
+        assert ch[2] == 3 and ram(v, L_BLOCK, 42) == lg, 'not LEAGUE, CONTINUE'
         continue_to_league(v)
-        v.poke(K_CH + 2, [2])               # LEAGUE again: a new one
-        press(v)
-        wait(v, lambda: on_page(v), 'the question', 180)
-        v.run_for(1)
-        press(v, DOWN)
-        press(v)
+        press(v)                            # LEAGUE, NEW: a new one
         wait(v, lambda: on_page(v) and 'MATCHDAY 1' in screen(v)[4] and
              any('SAVED' in l for l in screen(v)), 'the new league', 180)
         v.run_for(1)
@@ -640,7 +683,7 @@ def ask(drive):
         lines = screen(v)
         assert 'PLAY THE NEXT MATCH' in lines[22] and 'BACK TO THE TITLE' in lines[23] and \
             'START A NEW LEAGUE' in lines[24], \
-            'the new league\'s menu not its own (Luca: KEEP / A NEW ONE again; nothing played: a new one third)'
+            'the new league\'s menu not its own (nothing played: a new one third)'
         # the third: another one drawn, the player's team kept (Luca, 24.11.)
         press(v, DOWN)
         press(v, DOWN)
@@ -676,53 +719,45 @@ def ask(drive):
 
 
 def keepsave(drive):
-    """a match saved beside a league going on (L_SAVED): a league's (4) -
-    KEEP the title, CONTINUE (which takes it up), a new league drops it
-    (else its result went into the new one); a match's (1) - KEEP the
-    league's page, a new league keeps it"""
+    """a match saved and a league's match saved (L_SAVED 5, each its own
+    file - Luca, 28.11.: the one took the other's place): the title MATCH,
+    CONTINUE first; LEAGUE, CONTINUE its page with RESUME THE MATCH and
+    BACK TO THE TITLE only; back at the title, LEAGUE, NEW: a new league
+    drops its match, the match saved stays (L_SAVED 1)"""
     lg = [0, 1, 0, 0, 0, 0] + LG_TEAMS + [0x13, 0x21, 0x00, 0x03] + [255] * 24
-    for sv, kept in ((4, 'title'), (1, 'page')):
-        v = boot_with(lg + [sv], drive)
-        try:
-            assert ram(v, L_BLOCK + 42, 1) == [sv], 'L_SAVED not loaded'
-            assert v.mem(lab['t_modes'], 1)[0] == 3, 'no CONTINUE'
-            v.poke(K_CH + 2, [2])           # LEAGUE
-            press(v)
-            wait(v, lambda: on_page(v), 'the question', 180)
-            v.run_for(1)
-            press(v)                        # KEEP THIS LEAGUE
-            if kept == 'title':
-                wait(v, lambda: at_title(v), 'the title (KEEP, %d)' % sv, 180)
-                v.run_for(1)
-                assert ram(v, K_CH + 2, 1) == [3], 'KEEP: not CONTINUE'
-            else:
-                wait(v, lambda: on_page(v) and 'PLAY THE NEXT MATCH' in screen(v)[23],
-                     'the page (KEEP, %d)' % sv, 60)
-                v.run_for(1)
-                press(v, DOWN)
-                press(v)                    # BACK TO THE TITLE
-                wait(v, lambda: at_title(v), 'the title', 180)
-                v.run_for(1)
-            t = title_text(v)
-            print('L_SAVED %d: KEEP - the %s; the title: %s' % (sv, kept, t[8].strip()))
-            assert ram(v, K_CH + 2, 1) == [3] and 'RESUME' in t[8], \
-                'a match saved: not RESUME (Luca: what CONTINUE takes up)'
-            assert ram(v, L_BLOCK + 42, 1) == [sv], 'KEEP: L_SAVED changed'
-            v.poke(K_CH + 2, [2])           # LEAGUE: a new one
-            press(v)
-            wait(v, lambda: on_page(v), 'the question', 180)
-            v.run_for(1)
-            press(v, DOWN)
-            press(v)
-            wait(v, lambda: on_page(v) and 'MATCHDAY 1' in screen(v)[4] and
-                 any('SAVED' in l for l in screen(v)), 'the new league', 180)
-            v.run_for(1)
-            new = ram(v, L_BLOCK, 43)
-            print('L_SAVED %d: a new league - L_SAVED %d' % (sv, new[42]))
-            assert new[1] == 1 and sum(new) & 255 == 0, 'not a new league'
-            assert new[42] == (0 if sv == 4 else 1), 'the new league: L_SAVED %d' % new[42]
-        finally:
-            v.stop()
+    v = boot_with(lg + [5], drive)
+    try:
+        assert ram(v, L_BLOCK + 42, 1) == [5], 'L_SAVED not loaded'
+        t = title_text(v)
+        print('both saved:\n' + '\n'.join(t[5:10]))
+        assert v.mem(lab['alt_of'], 3) == [4, 1, 3], 'not both CONTINUEs'
+        assert ram(v, K_CH + 2, 1) == [4] and 'MATCH' in t[7] and 'CONTINUE' in t[8], \
+            'not MATCH, CONTINUE first'
+        v.poke(K_CH + 2, [3])               # LEAGUE, CONTINUE
+        press(v)
+        wait(v, lambda: on_page(v), 'the page', 180)
+        v.run_for(2)
+        lines = page(v, 'keepsave')
+        assert 'RESUME THE MATCH' in lines[23] and 'BACK TO THE TITLE' in lines[24] and \
+            not any('NEXT MATCH' in l or 'NEW LEAGUE' in l for l in lines), \
+            'a league\'s match saved: not RESUME THE MATCH'
+        press(v, DOWN)
+        press(v)                            # BACK TO THE TITLE
+        wait(v, lambda: at_title(v), 'the title', 180)
+        v.run_for(1)
+        assert ram(v, K_CH + 2, 1) == [3] and ram(v, L_BLOCK + 42, 1) == [5], \
+            'back: not LEAGUE, CONTINUE, or L_SAVED changed'
+        v.poke(K_CH + 2, [2])               # LEAGUE, NEW
+        press(v)
+        wait(v, lambda: on_page(v) and 'MATCHDAY 1' in screen(v)[4] and
+             any('SAVED' in l for l in screen(v)), 'the new league', 180)
+        v.run_for(1)
+        new = ram(v, L_BLOCK, 43)
+        print('a new league - L_SAVED %d' % new[42])
+        assert new[1] == 1 and sum(new) & 255 == 0, 'not a new league'
+        assert new[42] == 1, 'the new league: L_SAVED %d' % new[42]
+    finally:
+        v.stop()
 
 
 def look(drive):
@@ -759,12 +794,12 @@ def look(drive):
         press(v, RIGHT)
         press(v, RIGHT)                     # LEAGUE
         t = shot('one')
-        assert 'LEAGUE' in t[8] and 'PLAYER 1' in t[11] and an not in t[17] \
+        assert 'LEAGUE' in t[7] and 'PLAYER 1' in t[11] and an not in t[17] \
             and 'VS' not in t[14] and 'AWAY' not in t[16], 'the away team still there'
         for _ in range(6):                  # down as far as it goes
             press(v, DOWN)
         print('t_row', v.mem(lab['t_row'], 1))
-        assert v.mem(lab['t_row'], 1)[0] == 4, 'the away line to choose'
+        assert v.mem(lab['t_row'], 1)[0] == 5, 'the away line to choose'
         while v.mem(tm, 1)[0] != away:
             was = v.mem(tm, 1)[0]
             press(v, RIGHT)

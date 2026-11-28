@@ -98,6 +98,9 @@ K_SAVE      = 5                 ;   so, and saved first: SAVE_AT to the file
 K_RESUME    = 6                 ;   the match saved: the file back to
                                 ;   SAVE_AT, the title kicks off at once,
                                 ;   the game's start takes it up (pause.s)
+K_LRESUME   = 7                 ;   so, the league's match saved (its page's
+                                ;   RESUME THE MATCH): "lmatch" back, then
+                                ;   as K_RESUME (cup.s m_load)
 
 ; a match saved (pause.s pack): SAVE_AT - SAVE_END as the file "match"
 ; has it - the squares' tables' places (PAGES, SQUARES: worked out anew at
@@ -117,9 +120,10 @@ L_TEAM      = L_BLOCK + 6       ; its eight teams, the players' first
 L_TEAMS     = 8
 L_RES       = L_TEAM + L_TEAMS  ; each match's result, goals home * 16 +
 L_MATCHES   = 28                ; away; $FF not played (cup.s: the order)
-L_SAVED     = L_RES + L_MATCHES ; a match saved on the disk ("match"): 1 a
-                                ; match's or training's, 4 a league's (cup.s
-                                ; m_save; a new league drops a league's)
+L_SAVED     = L_RES + L_MATCHES ; the matches saved on the disk, a bit each:
+                                ; 1 a match's ("match"), 4 the league's
+                                ; ("lmatch") - cup.s m_save; taken up, gone
+                                ; (m_load); a new league drops its own
 L_LEN       = L_SAVED + 1 - L_BLOCK
 L_END       = L_BLOCK + L_LEN
 

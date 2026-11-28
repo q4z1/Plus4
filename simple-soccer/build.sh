@@ -83,23 +83,24 @@ PY
 # the title again, as a file of its own: cup.s loads it after a match (the
 # match's pictures are over it); and the league as the disk keeps it, none
 # yet (game.inc L_BLOCK: L_LEN bytes - their sum 0, L_ON 0); and a match
-# saved, none yet ("match")
-python3 - build/simple-soccer.prg build/simple-soccer.map build/disk/title.prg build/disk/league.prg build/disk/match.prg <<'PY'
+# saved, none yet ("match"), and the league's match, none ("lmatch")
+python3 - build/simple-soccer.prg build/simple-soccer.map build/disk/title.prg build/disk/league.prg build/disk/match.prg build/disk/lmatch.prg <<'PY'
 import re, sys
 prg = open(sys.argv[1], 'rb').read()
 m = open(sys.argv[2]).read()
 end = int(re.search(r"^TITLE\s+\S+\s+(\S+)", m, re.M).group(1), 16)
 synth = int(re.search(r"^SYNTH\s+\S+\s+\S+\s+(\S+)", m, re.M).group(1), 16)
 synth += int(re.search(r"^PAUSEUI\s+\S+\s+\S+\s+(\S+)", m, re.M).group(1), 16)   # (pause.s's page)
-start = 0xC000
+start = 0xB800                              # (TITLELO: simple-soccer.cfg)
 body = prg[2 + start - 0x1001:]
 assert len(body) == end + 1 + synth - start, (len(body), end, synth)
-open(sys.argv[3], 'wb').write(bytes([0x00, 0xC0]) + body)
+open(sys.argv[3], 'wb').write(bytes([0x00, 0xB8]) + body)
 L_LEN = 43                                  # game.inc (cup.s asserts it)
 open(sys.argv[4], 'wb').write(bytes([0x00, 0x06]) + bytes(L_LEN))
 # a match saved (game.inc SAVE_AT - SAVE_END): none yet, but its whole
 # length - the fast loader saves into the file as it is
 open(sys.argv[5], 'wb').write(bytes([0x00, 0xB3]) + bytes(0xC000 - 0xB300))
+open(sys.argv[6], 'wb').write(bytes([0x00, 0xB3]) + bytes(0xC000 - 0xB300))   # (the league's: "lmatch")
 print("title: %d bytes, cup: the league's page" % len(body))
 PY
 
@@ -161,7 +162,7 @@ $B/cl65 -t none -g -C build/raw.cfg --asm-include-dir build/gen --asm-define GAM
 # the KERNAL loads it, slowly: the fewer blocks the better - and the flags,
 # the league's pages and the title as exomizer's "raw" files, forwards,
 # which the boot and cup.s unpack (unpack.inc). They load to UNP_AT
-# ($C000); the title, unpacked over itself there, needs its end and
+# ($C000); the title, unpacked over itself to $B800, needs its end and
 # exomizer's safety offset under FLAGS (cup.s moves it up to end there).
 $EXOMIZER sfx sys -t 4 -q -n -o build/pack/boot.prg build/disk/boot.prg
 for f in flags pages title; do
@@ -178,9 +179,10 @@ for f in ('flags', 'pages', 'title'):
     safety = int(re.search(r"safety offset is (\d+)", open('build/pack/%s.log' % f).read()).group(1))
     if UNP_AT + len(exo) > flags:
         sys.exit("%s packed runs into the flags at $%04X" % (f, flags))
-    if f == 'title' and UNP_AT + len(body) + safety > flags:
+    TITLE_AT = 0xB800                       # (cup.s TITLE_AT)
+    if f == 'title' and TITLE_AT + len(body) + safety > flags:
         sys.exit("the title cannot unpack over itself: up to $%04X, safety %d, the flags at $%04X"
-                 % (UNP_AT + len(body) - 1, safety, flags))
+                 % (TITLE_AT + len(body) - 1, safety, flags))
     open('build/pack/%s.prg' % f, 'wb').write(bytes([UNP_AT & 255, UNP_AT >> 8]) + exo)
     print("%s: %d bytes, packed %d" % (f, len(body), len(exo)))
 PY
@@ -190,6 +192,7 @@ python3 tools/mkd64.py build/simple-soccer.d64 "simple soccer" ss ${INTERLEAVE:-
     cup@${MUSIC_INTERLEAVE:-20}=build/disk/cup.prg pages@${MUSIC_INTERLEAVE:-20}=build/pack/pages.prg \
     title@${MUSIC_INTERLEAVE:-20}=build/pack/title.prg \
     league@${MUSIC_INTERLEAVE:-20}=build/disk/league.prg \
-    match@${MUSIC_INTERLEAVE:-20}=build/disk/match.prg
+    match@${MUSIC_INTERLEAVE:-20}=build/disk/match.prg \
+    lmatch@${MUSIC_INTERLEAVE:-20}=build/disk/lmatch.prg
 echo "build/simple-soccer.d64: boot $(stat -c%s build/disk/boot.prg) (packed $(stat -c%s build/pack/boot.prg)), game $(stat -c%s build/pack/game.bin), packed $(stat -c%s build/pack/game.zx0) bytes"
 

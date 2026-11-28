@@ -48,7 +48,7 @@
         .include "resident.inc" ; (RES_LOAD, RES_NM, RES_DST: build.sh)
 
         .import score, start, teams, TEAMS_N, joy_read, joy
-        .import t_hook1, t_hook2, draw_menu, draw_lines, lines, t_league
+        .import t_hook1, t_hook2, draw_menu, draw_lines, lines, look, l_lab, t_shown
         .importzp t_ptr, t_s, t_d
         .importzp T_LEN_ROW, T_MODE_ROW, T_FIRE_ROW, T_NAME_ROW, T_NAME_COL, T_FIELD_W
         .importzp T_LABEL_ROW, T_LABEL_COL, T_DROP, T_VS_ROW, T_MORE_ROW
@@ -63,7 +63,9 @@
         .charmap I, I           ; codes of it)
         .endrepeat
 
-TITLE_AT    = $C000             ; the title's file (build.sh: "title")
+TITLE_AT    = $B800             ; the title's file (build.sh: "title"; its
+                                ; TITLELO over the save's place: m_save
+                                ; before it is unpacked)
 REC_LEVEL   = 2                 ; title.s: a team's record - its shirts, its
 REC_NAME    = 5                 ; level (1 the best; 16 times its formation
                                 ; added), its stars, its name's length, its
@@ -363,8 +365,13 @@ ld_go:  ldx #71                 ; the ball's first picture (from just
         ldx #>CUP_MAIN
         ldy #<n_pages
         jsr dunpack
-        lda #<UNP_AT            ; the title over itself: moved up to end
-        ldx #>UNP_AT            ; at FLAGS first
+        lda K_REQ               ; a match saved: while the ball still
+        cmp #K_SAVE             ; turns (Luca: it stood still the while) -
+        bne :+                  ; before the title, which goes over the
+        jsr m_save              ; save's place (TITLELO); its pictures in
+:       lda #<UNP_AT            ; LDLOW, under CUPBSS, which cup_go clears
+        ldx #>UNP_AT            ; - the title over itself: moved up to end
+                                ; at FLAGS first
         ldy #<n_title
         jsr dload
         jsr mv_up
@@ -375,13 +382,9 @@ ld_go:  ldx #71                 ; the ball's first picture (from just
         lda z:mv_to
         ldx z:mv_to + 1
         jsr unpack
-        lda K_REQ               ; a match saved or taken up: while the ball
-        cmp #K_SAVE             ; still turns (Luca: it stood still the
-        bne :+                  ; while) - its pictures in LDLOW, under
-        jsr m_save              ; CUPBSS, which cup_go clears
-:       lda K_REQ
-        cmp #K_RESUME
-        bne :+
+        lda K_REQ               ; a match taken up: over the title's
+        cmp #K_RESUME           ; TITLELO, not wanted for it (K_RESUME,
+        bcc :+                  ; K_LRESUME)
         jsr m_load
 :       sei                     ; the interrupt off again, its vector back
         lda #0
@@ -402,7 +405,6 @@ ld_go:  ldx #71                 ; the ball's first picture (from just
         .include "unpack.inc"   ; (unpack, at UNP_ZP: mv_from, mv_to
 mv_from     = UNP_ZP            ; are done with before it starts)
 mv_to       = UNP_ZP + 2
-.assert TITLE_AT = UNP_AT, error, "cup.s: the title not at UNP_AT, where it unpacks over itself"
 .assert __LDHI_SIZE__ <= $200, error, "cup.s: LDHI over two pages"
 .assert __LDHI_RUN__ + $200 <= score, error, "cup.s: LDHI over the score"
 
@@ -601,17 +603,8 @@ cup_go: lda #0
 :       lda #K_TITLE
         sta K_REQ
         jmp restart
-@new:   lda L_ON                ; one going on: kept, unless the stick
-        cmp #1                  ; says it is to go (ask)
-        bne :+
-        jsr ask
-        bcc :+
-        lda L_SAVED             ; kept: its page (Luca: KEEP went to the
-        lsr a                   ; title, CONTINUE) - a match of it saved
-        beq @page               ; (L_SAVED 4): the title, CONTINUE, which
-        bne @title              ; takes that match up
-:       jsr new_league
-        jmp @save
+@new:   jsr new_league          ; (one going on: the title's NEW said it
+        jmp @save               ; goes - no question here any more)
 @played:
         jsr record
 @save:  jsr page
@@ -630,12 +623,24 @@ cup_go: lda #0
         bne restart
         jsr win_league
         jmp restart
+:       lda m_off               ; (RESUME THE MATCH: the league's match
+        beq :+                  ; saved - "lmatch" back as the loading
+        lda #K_LRESUME          ; screen's ball turns, k_go, cup.s anew:
+        sta K_REQ               ; ld_go's m_load; RES first, as for the
+        lda #<K_GO              ; game - $0314 still the loading screen's,
+        ldx #>K_GO              ; gone: the KERNAL's LOAD hung, 1551)
+        bne rs_go
 :       jsr to_match
         ; fall through
 
 ; restart: the game from its start (simple-soccer.s), the fast loader and
-; kstub back at RES (the KERNAL's reset has cleared them)
+; kstub back at RES (the KERNAL's reset has cleared them); rs_go: so, then
+; on at A/X
 restart:
+        lda #<start
+        ldx #>start
+rs_go:  sta @to + 1
+        stx @to + 2
         ldx #0
 :       lda res_copy,x
         sta RES,x
@@ -643,32 +648,7 @@ restart:
         sta RES + $100,x
         inx
         bne :-
-        jmp start
-
-; ask: (LEAGUE chosen, a league going on) its page, and that a new one
-; takes its place - the disk keeps one; C set if it is to be kept (the
-; choice the stick is on at first)
-ask:    jsr page
-        ldy #ROW_NEXT
-        lda #C_HEAD
-        jsr row
-        lda #<t_going
-        ldx #>t_going
-        jsr text
-        ldy #ROW_DISK
-        lda #C_DIM
-        jsr row
-        lda #4
-        jsr col
-        lda #<t_one
-        ldx #>t_one
-        jsr text
-        lda #3                  ; (the choices: keep it, a new one)
-        sta m_off
-        jsr menu
-        lda #0                  ; (the page's own again, the carry kept -
-        sta m_off               ; Luca: a new league's page offered "KEEP"
-        rts                     ; and "A NEW ONE", and meant the others)
+@to:    jmp start
 
 ; ---- the winner's page ---------------------------------------------------------
 ;
@@ -1016,7 +996,7 @@ t40_hi:
 
         .segment "WIN"
 
-; win_draw (t_hook1): the title drawn - its four lines blank, the line
+; win_draw (t_hook1): the title drawn - its five lines blank, the line
 ; under the name, and the joysticks' and the credit's at the foot; what
 ; the list says over it
 win_draw:
@@ -1025,6 +1005,7 @@ win_draw:
 :       sta a:TCODE + 40 * T_LEN_ROW,x
         sta a:TCODE + 40 * (T_LEN_ROW + 1),x
         sta a:TCODE + 40 * (T_LEN_ROW + 2),x
+        sta a:TCODE + 40 * (T_LEN_ROW + 3),x    ; (title.s GAME_ROW)
         sta a:TCODE + 40 * T_MORE_ROW,x
         sta a:TCODE + 40 * T_PORTS_ROW,x
         sta a:TCODE + 40 * T_CREDIT_ROW,x
@@ -1071,6 +1052,34 @@ win_key:
         jsr draw_menu
         sec
         rts
+
+; t_league: (cup.s's win_key) a league's winner's page left - the players'
+; teams again, LEAGUE (Luca: the league's first and second stayed the
+; title's teams): the texts but the teams' (lines up to l_lab), then look
+; as from none - the home team's flag, frame, name, the away team's as
+; the league has them, only what stays drawn. Here, in WIN: no room in the
+; title nor in MAIN.
+t_league:
+        ldx #1
+:       lda L_TEAM,x
+        sta t_team,x
+        dex
+        bpl :-
+        lda #2                  ; (title.s MODE_LEAGUE)
+        sta t_train
+        lda l_lab
+        pha
+        lda #$FF
+        sta t_shown
+        sta l_lab
+        lda #<lines
+        sta t_ptr
+        lda #>lines
+        sta t_ptr + 1
+        jsr draw_lines
+        pla
+        sta l_lab
+        jmp look
 
 ; w_walk: the list's texts (A 0), or blanks where they are (A $80)
 w_walk: sta w_mode
@@ -1937,7 +1946,12 @@ tens:   stx c_x2
 ; menu: the next match or back to the title, by the stick (up, down),
 ; fire on its letting go; C set: the next match. With the league over
 ; only the title.
-menu:   ldx L_ON                ; the choices: the title only (the league
+menu:   lda L_SAVED             ; (a match of it saved: RESUME THE MATCH
+        and #4                  ; for the next one, nor another league
+        beq :+                  ; drawn)
+        lda #3
+:       sta m_off
+        ldx L_ON                ; the choices: the title only (the league
         beq @n                  ; over); the next match or the title (ask:
         lda m_off               ; its two); while nothing is played yet
         bne @n                  ; a new league drawn instead, third (Luca:
@@ -2110,12 +2124,17 @@ store:  jsr cksum
         sec
         rts
 
-; m_save: (K_SAVE) the match pause.s left at SAVE_AT saved as "match" -
-; by the fast loader into the file as it is, or the KERNAL's way - and,
-; that done, L_SAVED set in the league saved (the title's CONTINUE): 1 a
-; match's or training's, 4 a league's
-m_save: ldx #1                  ; ("match")
-        jsr names
+; m_save: (K_SAVE) the match pause.s left at SAVE_AT saved - a match's as
+; "match", the league's as "lmatch", each a place of its own (Luca: the one
+; took the other's) - by the fast loader into the file as it is, or the
+; KERNAL's way - and, that done, its bit in L_SAVED set in the league saved
+; (the title's CONTINUE, the league page's RESUME THE MATCH): 1 a match's,
+; 4 the league's. Training saves none (pause.s)
+m_save: ldx #1                  ; ("match": a match's - its K_REQ
+        lda SAVE_AT             ; K_TITLE; "lmatch": the league's,
+        beq :+                  ; K_PLAYED)
+        inx
+:       jsr names
         lda K_FAST
         beq @k
         lda #<SAVE_AT
@@ -2128,18 +2147,27 @@ m_save: ldx #1                  ; ("match")
         jsr names
         plp
         bcs @out
-        ldx SAVE_AT             ; (its K_REQ: K_TITLE a match's, 1;
-        inx                     ; K_PLAYED a league's, 4)
-        stx L_SAVED
+        ldx SAVE_AT             ; (its K_REQ: K_TITLE a match's, bit 0;
+        inx                     ; K_PLAYED the league's, bit 2)
+        txa
+        ora L_SAVED
+        sta L_SAVED
         jsr store
 @out:   rts
 
-; m_load: (K_RESUME) "match" back to SAVE_AT, its choices to K_CH, for the
-; game's start to take it up (pause.s resume) - L_SAVED cleared, the
-; league saved; else (not a match's save) K_QUIT: the title
+; m_load: (K_RESUME, K_LRESUME) "match" or "lmatch" back to SAVE_AT, its
+; choices to K_CH, for the game's start to take it up (pause.s resume) as
+; K_RESUME - its bit in L_SAVED cleared, the league saved; else (not a
+; match's save) K_QUIT: the title
 ; (m_save, m_load: from ld_go, the ball turning - nothing of CUPBSS, where
 ; its pictures are)
-m_load: ldx #1
+m_load: lda K_REQ               ; ("match" for K_RESUME, "lmatch" for
+        sec                     ; K_LRESUME)
+        sbc #K_RESUME - 1
+        tax
+        lda L_SAVED             ; (it gone: taken up)
+        and sv_drop - 1,x
+        sta L_SAVED
         jsr names
         lda #<SAVE_AT
         ldx #>SAVE_AT
@@ -2147,8 +2175,6 @@ m_load: ldx #1
         jsr dload
         ldx #0
         jsr names
-        lda #0
-        sta L_SAVED
         jsr store
         lda #K_QUIT             ; (not a save: the title, no winner's page)
         ldx SAVE_AT + 1         ; (a save: K_CHOK's two bytes there, pause.s
@@ -2166,25 +2192,32 @@ m_load: ldx #1
 @set:   sta K_REQ
         rts
 
-; names: X 0 the league's file, 1 the match's - its name for the fast
+; names: X 0 the league's file, 1 the match's, 2 the league's match's -
+; its name for the fast
 ; loader (fs_name) and the KERNAL (n_league, the scratch's), what the
 ; KERNAL saves (k_save)
-names:  ldy #16
+names:  ldy fs_end,x
+        txa
+        pha
+        ldx #16
 :       lda fs_leag,y
-        cpx #0
-        beq :+
-        lda fs_match,y
-:       sta fs_name,y
+        sta fs_name,x
         dey
-        bpl :--
-        ldy #6
+        dex
+        bpl :-
+        pla
+        tax
+        ldy nk_end,x
+        txa
+        pha
+        ldx #6
 :       lda nk_leag,y
-        cpx #0
-        beq :+
-        lda nk_match,y
-:       sta n_league,y
+        sta n_league,x
         dey
-        bpl :--
+        dex
+        bpl :-
+        pla
+        tax
         lda nk_len,x
         sta ks_nlen
         clc
@@ -2202,15 +2235,21 @@ names:  ldy #16
 
 fs_leag:    .byte $4C, $45, $41, $47, $55, $45, $A0, $A0
             .byte $A0, $A0, $A0, $A0, $A0, $A0, $A0, $A0, 1
-fs_match:   .byte $4D, $41, $54, $43, $48, $A0, $A0, $A0
+            .byte $4D, $41, $54, $43, $48, $A0, $A0, $A0       ; ("match")
             .byte $A0, $A0, $A0, $A0, $A0, $A0, $A0, $A0, 1
+            .byte $4C, $4D, $41, $54, $43, $48, $A0, $A0       ; ("lmatch")
+            .byte $A0, $A0, $A0, $A0, $A0, $A0, $A0, $A0, 1
+fs_end:     .byte 16, 33, 50    ; (names: each name's last byte there)
 nk_leag:    .byte "LEAGUE", 0
-nk_match:   .byte "MATCH", 0, 0
-nk_len:     .byte 6, 5
-ks_lo:      .byte <CHECK, <SAVE_AT
-ks_hi:      .byte >CHECK, >SAVE_AT
-ke_lo:      .byte <(CHECK + L_LEN), <SAVE_END
-ke_hi:      .byte >(CHECK + L_LEN), >SAVE_END
+            .byte "MATCH", 0, 0
+            .byte "LMATCH", 0
+nk_end:     .byte 6, 13, 20
+nk_len:     .byte 6, 5, 6
+ks_lo:      .byte <CHECK, <SAVE_AT, <SAVE_AT
+ks_hi:      .byte >CHECK, >SAVE_AT, >SAVE_AT
+ke_lo:      .byte <(CHECK + L_LEN), <SAVE_END, <SAVE_END
+ke_hi:      .byte >(CHECK + L_LEN), >SAVE_END, >SAVE_END
+sv_drop:    .byte <~1, <~4      ; (m_load: L_SAVED without the one taken up)
 
 ; The fast loader's saving, the Plus/4's half (trainschedule's scores.s):
 ; the request - the name as in the directory, then 1, save - then for each
@@ -2344,14 +2383,12 @@ t_back:     .byte "BACK TO THE TITLE", 0
 t_saving:   .byte "SAVING ...", 0
 t_saved:    .byte "THE LEAGUE IS SAVED ON THE DISK", 0
 t_failed:   .byte "COULD NOT SAVE THE LEAGUE ON THE DISK", 0
-m_lo:       .byte <t_play, <t_back, <t_anew, <t_keep, <t_anew   ; (the league
-m_hi:       .byte >t_play, >t_back, >t_anew, >t_keep, >t_anew   ; over: the
+m_lo:       .byte <t_play, <t_back, <t_anew, <t_resume, <t_back ; (the league
+m_hi:       .byte >t_play, >t_back, >t_anew, >t_resume, >t_back ; over: the
                                 ; title only; nothing played: the three;
-                                ; m_off 3: ask's)
-t_keep:     .byte "KEEP THIS LEAGUE", 0
+                                ; m_off 3: a match of it saved - menu)
 t_anew:     .byte "START A NEW LEAGUE", 0
-t_going:    .byte "A NEW LEAGUE WOULD TAKE THIS ONE", 0
-t_one:      .byte "THE DISK KEEPS ONE LEAGUE ONLY", 0
+t_resume:   .byte "RESUME THE MATCH", 0
 
 row_lo:
         .repeat 25, I
@@ -2401,7 +2438,7 @@ c_tmp3: .res 1
 m_n:    .res 1
 m_sel:  .res 1
 m_was:  .res 1
-m_off:  .res 1                  ; menu's texts: 0 the page's, 3 ask's
+m_off:  .res 1                  ; menu's texts: 0 the page's, 3 a match of it saved
 m_row:  .res 1                  ; menu's first row
 m_x:    .res 1
 sim_x:  .res 1

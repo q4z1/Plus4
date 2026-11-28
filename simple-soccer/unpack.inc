@@ -15,7 +15,7 @@
 ; stack only near its top meanwhile; past BASIC's $0100-$010F). The RAM in for both its reading and
 ; writing.
 
-UNP_AT          = $C000         ; (cup.s TITLE_AT)
+UNP_AT          = $C000         ; (the title from here to cup.s TITLE_AT)
 UNP_ZP          = $D8           ; nine bytes
 decrunch_table  = $0110         ; 156 bytes, up to $01AB (not at $0100:
                                 ; exodecrunch.s reads it at -1,x - $FF,x

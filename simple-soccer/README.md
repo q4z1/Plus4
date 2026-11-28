@@ -46,21 +46,28 @@ The match stops, the sound with it, and a page shows the score and the
 minute. QUIT asks "SAVE THE MATCH?" (RUN/STOP or P: back into it): NO
 first, as CONTINUE before QUIT - fire straight away takes what can be
 taken back (Luca). NO goes back to the title - a league's match to the league's page, not
-played: it is still to play. YES saves the match on the disk first (the
-file "match": one at a time, a newer save takes its place), then the
-title offers CONTINUE: it goes on with the match as it was - first its
-pause page, fire on CONTINUE to play on (Luca) - a league's
-match counts in the league once it is played out. A league going on
-waits meanwhile; CONTINUE takes the saved match first. With CONTINUE
-chosen the title shows no teams and no TEAM SETTINGS: the match is the
-saved one or the league's next, not the title's to choose - nor are its
-length and players: they show "-" and the stick stops at MODE, the
-ports' line names both ports (Luca set one player, and CONTINUE went on
-with the league's two). Turned from
-CONTINUE to another mode they come back as that mode has them, and only
-what stays is drawn - from CONTINUE to LEAGUE the away team's words
-showed for a moment, the home flag came without its frame and name, and
-the stick could not get down to the team (Luca; `tests/league.py ask`).
+played: it is still to play. YES saves the match on the disk first, then
+it is the title. A match and the league's match have places of their own
+on the disk (the files "match" and "lmatch"): saving one never takes the
+other's. Training is not saved - its QUIT goes straight to the title.
+
+The title is always where it starts from. MODE offers MATCH, TRAINING and
+LEAGUE; under it a second line, CONTINUE or NEW, but only when there is
+something to go on with for that mode - a match saved, a league going on
+- and then CONTINUE comes first. MATCH, CONTINUE takes the saved match up
+as it was - first its pause page, fire on CONTINUE to play on (Luca); a
+saved match is used up so: left again without saving, it is gone.
+LEAGUE, CONTINUE shows the league's page; LEAGUE, NEW draws a new one at
+once, and the line says so: OLD ONE GOES. With CONTINUE chosen the title
+shows no teams and no TEAM SETTINGS: the match is the saved one or the
+league's next, not the title's to choose - nor are its length and
+players: they show "-" and the stick stops at MODE, the ports' line names
+both ports (Luca set one player, and CONTINUE went on with the league's
+two). Turned from CONTINUE to NEW they come back as the mode has them,
+and only what stays is drawn - from CONTINUE to LEAGUE the away team's
+words showed for a moment, the home flag came without its frame and
+name, and the stick could not get down to the team (Luca; `tests/league.py
+ask`).
 
 With one player the joystick in either port (or the keyboard) runs the
 home team. With two, the joystick used last on the title runs the home
@@ -784,17 +791,16 @@ formations and the length kept, and saves it (Luca missed it once the
 new league's page had its own two choices again).
 
 The league is saved on the disk after every change (the file `league`,
-43 bytes - the last one says whether a match is saved, below): with the
-fast loader into the file as it is and read back, on any other drive the
-KERNAL's way. At its end quietly, with no word on its page: that it is
-over, so the title offers no CONTINUE ("saved" there read as if it went
-on, Luca). The disk keeps one league; as long as
-it goes on the title offers MODE: CONTINUE. LEAGUE chosen while one goes
-on first shows its page and asks: KEEP THIS LEAGUE (the choice the stick
-is on: back to the title, CONTINUE chosen) or START A NEW LEAGUE, which
-takes its place - and then offers PLAY THE NEXT MATCH and BACK TO THE
-TITLE again (it went on showing the question's two, Luca found), and
-START A NEW LEAGUE for another draw.
+43 bytes - the last one says which matches are saved: a bit for "match",
+one for "lmatch"): with the fast loader into the file as it is and read
+back, on any other drive the KERNAL's way. At its end quietly, with no
+word on its page: that it is over, so the title offers no CONTINUE
+("saved" there read as if it went on, Luca). The disk keeps one league:
+a new one takes its place, and its saved match goes with it - a saved
+match of MATCH stays. A league's match saved from the pause waits on its
+page: RESUME THE MATCH there, instead of PLAY THE NEXT MATCH, takes it
+up (the loading screen's ball turning meanwhile), and its result counts
+once it is played out.
 
 ## Back to the title
 
