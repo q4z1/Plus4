@@ -530,9 +530,8 @@ k_init:
         bne @none
         inx                     ; (a new league)
         lda L_ON                ; (CONTINUE: a league going on, or a match
-        ora L_SAVED             ; saved)
-        cmp #1
-        bne @set
+        ora L_SAVED             ; saved: L_SAVED 1 or 4)
+        beq @set
         inx                     ; (and the one going on)
         bne @set
 @none:  lda #K_TITLE            ; (a test: nothing of cup.s)

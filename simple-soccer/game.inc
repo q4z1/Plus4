@@ -117,7 +117,9 @@ L_TEAM      = L_BLOCK + 6       ; its eight teams, the players' first
 L_TEAMS     = 8
 L_RES       = L_TEAM + L_TEAMS  ; each match's result, goals home * 16 +
 L_MATCHES   = 28                ; away; $FF not played (cup.s: the order)
-L_SAVED     = L_RES + L_MATCHES ; 1: a match saved on the disk ("match")
+L_SAVED     = L_RES + L_MATCHES ; a match saved on the disk ("match"): 1 a
+                                ; match's or training's, 4 a league's (cup.s
+                                ; m_save; a new league drops a league's)
 L_LEN       = L_SAVED + 1 - L_BLOCK
 L_END       = L_BLOCK + L_LEN
 

@@ -21,6 +21,9 @@ what:  back    a match to its full time, fire: the title again, the
                on the title CONTINUE to LEAGUE by the stick (the home
                team's frame and name, nothing of the away team's, its
                line in reach), then a new one
+       keepsave a match saved beside a league: a league's - KEEP the
+               title (CONTINUE takes it up), a new league drops it; a
+               match's - KEEP the page, a new league keeps it
        look    the title's teams as the mode has them (the league: no
                away team with one player; PLAYER 1 and 2 with two)
        quit    a match left from its pause (pause.s): RUN/STOP, QUIT, not
@@ -370,7 +373,7 @@ def savegame(v):
     press(v)                                # YES (the second)
     wait(v, lambda: at_title(v), 'the title after saving', 240)
     v.run_for(1)
-    assert ram(v, L_BLOCK + 42, 1)[0] == 1, 'the league\'s match not saved'
+    assert ram(v, L_BLOCK + 42, 1)[0] == 4, 'the league\'s match not saved as a league\'s'
     v.poke(K_CH + 2, [3])                   # CONTINUE: the match
     press(v)
     resumed(v)
@@ -592,8 +595,9 @@ def continue_to_league(v):
 
 def ask(drive):
     """LEAGUE chosen with a league going on: its page and the question;
-    kept (fire: the first choice) - back at the title, CONTINUE, the
-    league as it was; then a new one (down, fire)"""
+    kept (fire: the first choice) - its page with its own menu (Luca,
+    28.11.: KEEP went to the title, CONTINUE), back from there at the
+    title, CONTINUE, the league as it was; then a new one (down, fire)"""
     lg = [0, 1, 0, 0, 0, 0] + LG_TEAMS + [0x13, 0x21, 0x00, 0x03] + [255] * 24
     lg[0] = -sum(lg[1:]) & 255
     v = boot_with(lg, drive)
@@ -605,6 +609,14 @@ def ask(drive):
         lines = page(v, 'ask')
         assert 'WOULD TAKE' in lines[20] and 'KEEP THIS LEAGUE' in lines[23], 'no question'
         press(v)                            # keep it
+        wait(v, lambda: on_page(v) and 'PLAY THE NEXT MATCH' in screen(v)[23], 'the page kept', 60)
+        v.run_for(1)
+        lines = page(v, 'ask-kept')
+        assert 'NEXT: BELGIUM - GERMANY' in lines[20] and 'BACK TO THE TITLE' in lines[24] and \
+            not any('KEEP' in l or 'ONE LEAGUE ONLY' in l for l in lines), 'KEEP: not the league\'s page'
+        assert ram(v, L_BLOCK, 42) == lg, 'KEEP: the league changed'
+        press(v, DOWN)
+        press(v)                            # BACK TO THE TITLE
         wait(v, lambda: at_title(v), 'the title', 180)
         v.run_for(1)
         ch = ram(v, K_CH, 7)
@@ -660,6 +672,53 @@ def ask(drive):
         page(v, 'ask-many')
     finally:
         v.stop()
+
+
+def keepsave(drive):
+    """a match saved beside a league going on (L_SAVED): a league's (4) -
+    KEEP the title, CONTINUE (which takes it up), a new league drops it
+    (else its result went into the new one); a match's (1) - KEEP the
+    league's page, a new league keeps it"""
+    lg = [0, 1, 0, 0, 0, 0] + LG_TEAMS + [0x13, 0x21, 0x00, 0x03] + [255] * 24
+    for sv, kept in ((4, 'title'), (1, 'page')):
+        v = boot_with(lg + [sv], drive)
+        try:
+            assert ram(v, L_BLOCK + 42, 1) == [sv], 'L_SAVED not loaded'
+            assert v.mem(lab['t_modes'], 1)[0] == 3, 'no CONTINUE'
+            v.poke(K_CH + 2, [2])           # LEAGUE
+            press(v)
+            wait(v, lambda: on_page(v), 'the question', 180)
+            v.run_for(1)
+            press(v)                        # KEEP THIS LEAGUE
+            if kept == 'title':
+                wait(v, lambda: at_title(v), 'the title (KEEP, %d)' % sv, 180)
+                v.run_for(1)
+                assert ram(v, K_CH + 2, 1) == [3], 'KEEP: not CONTINUE'
+            else:
+                wait(v, lambda: on_page(v) and 'PLAY THE NEXT MATCH' in screen(v)[23],
+                     'the page (KEEP, %d)' % sv, 60)
+                v.run_for(1)
+                press(v, DOWN)
+                press(v)                    # BACK TO THE TITLE
+                wait(v, lambda: at_title(v), 'the title', 180)
+                v.run_for(1)
+            print('L_SAVED %d: KEEP - the %s' % (sv, kept))
+            assert ram(v, L_BLOCK + 42, 1) == [sv], 'KEEP: L_SAVED changed'
+            v.poke(K_CH + 2, [2])           # LEAGUE: a new one
+            press(v)
+            wait(v, lambda: on_page(v), 'the question', 180)
+            v.run_for(1)
+            press(v, DOWN)
+            press(v)
+            wait(v, lambda: on_page(v) and 'MATCHDAY 1' in screen(v)[4] and
+                 any('SAVED' in l for l in screen(v)), 'the new league', 180)
+            v.run_for(1)
+            new = ram(v, L_BLOCK, 43)
+            print('L_SAVED %d: a new league - L_SAVED %d' % (sv, new[42]))
+            assert new[1] == 1 and sum(new) & 255 == 0, 'not a new league'
+            assert new[42] == (0 if sv == 4 else 1), 'the new league: L_SAVED %d' % new[42]
+        finally:
+            v.stop()
 
 
 def look(drive):
@@ -793,6 +852,8 @@ def main():
         two(drive)
     if what in ('ask', 'all'):
         ask(drive)
+    if what in ('keepsave', 'all'):
+        keepsave(drive)
     if what in ('look', 'all'):
         look(drive)
     if what in ('reset', 'all'):

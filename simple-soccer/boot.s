@@ -338,12 +338,10 @@ eol:    .word 0
         dex
         bpl :-
         tax
-        bne @none
-        lda L_ON
-        cmp #1
-        beq :+
-@none:  lda #0
+        beq :+                  ; (none, or not as saved: no league, no
+@none:  lda #0                  ; match saved)
         sta L_ON
+        sta L_SAVED
 :       ldx music
         bne :+
         sta ROMON

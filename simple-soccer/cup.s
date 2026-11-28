@@ -606,11 +606,10 @@ cup_go: lda #0
         bne :+
         jsr ask
         bcc :+
-        lda #MODE_ON_T          ; (kept: CONTINUE on the title)
-        sta t_train
-        lda #K_TITLE
-        sta K_REQ
-        jmp restart
+        lda L_SAVED             ; kept: its page (Luca: KEEP went to the
+        lsr a                   ; title, CONTINUE) - a match of it saved
+        beq @page               ; (L_SAVED 4): the title, CONTINUE, which
+        bne @title              ; takes that match up
 :       jsr new_league
         jmp @save
 @played:
@@ -1183,7 +1182,9 @@ new_draw:                       ; (the players' as they are: the page's
         bpl :-
         lda #1
         sta L_ON
-        rts
+        and L_SAVED             ; a league's match saved (4) gone with its
+        sta L_SAVED             ; league, a match's (1) kept - else the new
+        rts                     ; one got its result (record)
 
 ; record: the match just played (next_match's, as it was chosen) - its
 ; result as the score says, the cyan team the lower one (to_match); then,
@@ -2111,7 +2112,8 @@ store:  jsr cksum
 
 ; m_save: (K_SAVE) the match pause.s left at SAVE_AT saved as "match" -
 ; by the fast loader into the file as it is, or the KERNAL's way - and,
-; that done, L_SAVED set in the league saved (the title's CONTINUE)
+; that done, L_SAVED set in the league saved (the title's CONTINUE): 1 a
+; match's or training's, 4 a league's
 m_save: ldx #1                  ; ("match")
         jsr names
         lda K_FAST
@@ -2126,8 +2128,9 @@ m_save: ldx #1                  ; ("match")
         jsr names
         plp
         bcs @out
-        lda #1
-        sta L_SAVED
+        ldx SAVE_AT             ; (its K_REQ: K_TITLE a match's, 1;
+        inx                     ; K_PLAYED a league's, 4)
+        stx L_SAVED
         jsr store
 @out:   rts
 
@@ -2349,7 +2352,6 @@ t_keep:     .byte "KEEP THIS LEAGUE", 0
 t_anew:     .byte "START A NEW LEAGUE", 0
 t_going:    .byte "A NEW LEAGUE WOULD TAKE THIS ONE", 0
 t_one:      .byte "THE DISK KEEPS ONE LEAGUE ONLY", 0
-MODE_ON_T   = 3                 ; (title.s MODE_ON: CONTINUE)
 
 row_lo:
         .repeat 25, I
