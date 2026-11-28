@@ -1292,7 +1292,9 @@ big_of:     .byte "SIMPLECOR"           ; (mkdata's LOGO_LETTERS)
 ; a colour each letter, warm to cool round the hues a multicolour screen
 ; leaves to text (0-7) - the gap's the cup's gold (cup.s: its page)
 hue_of:     .byte LOGO_HUES    ; (game.inc)
-digit_of:   .byte "357"
+        .rodata                 ; (lp_dig's, in MAIN: the title had no
+digit_of:   .byte "357"         ; byte left for the packed game's end)
+        .segment "TITLE"
 
 ; the lines: row, column, colour, text, 0 - $FF the end
 lines:

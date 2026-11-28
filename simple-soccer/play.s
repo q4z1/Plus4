@@ -8107,7 +8107,10 @@ pose_of:
         beq @down
         lda o_hd,x              ; a diving header: the keeper's dive, the
         beq :+                  ; right half of the ways one way, the left
-        lda o_dir,x             ; half the other
+        lda o_slide,x           ; half the other - only while he can head
+        cmp #SLIDE_T - DHEAD_T  ; it, then down as the keeper after his
+        bcc @down               ; (Luca: the dive went on far too long)
+        lda o_dir,x
         cmp #4
         lda #IMG_DIVE_A
         bcc :++
