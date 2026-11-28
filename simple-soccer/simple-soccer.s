@@ -17,7 +17,7 @@
         .importzp ctrl, ctrl_b, pic_n
         .import __MATCHZP_RUN__, __MATCHZP_SIZE__
         .import o_off, card_pl, card_c, fine_on, sp_way_of, sin4, why, jumps, HEAD_T
-        .import cam_way, full, enter, TUN_IN
+        .import cam_way, full, enter, TUN_IN, two
         .export team_col, team_flk, start, played
         .import pause_chk, pause, resume, squares, border
         .import title
@@ -681,18 +681,22 @@ draw:
         cpx #0
         bne @fc
 @kp:    lda keep_col
-@fc:    cpx ctrl                ; a joystick's player: his shirt white
-        beq @fl                 ; two pictures in four, flickering as the
-        cpx ctrl_b              ; C64 shows him (white 4 frames in 8; two
-        bne :+
-@fl:    pha
-        lda tick                ; pictures are 6)
+@fc:    pha                     ; a joystick's player: his shirt white
+        cpx ctrl                ; two pictures in four, flickering as the
+        beq @fl                 ; C64 shows him (white 4 frames in 8; two
+        cpx ctrl_b              ; pictures are 6) - the yellow team's only
+        bne @no                 ; with two players: alone, ctrl_b is the
+        lda two                 ; computer's (its taker, its runner), and
+        beq @no                 ; he flickered too (Luca: "a color clash")
+@fl:    lda tick
         lsr a
         lsr a
+        bcc @no
         pla
-        bcc :+
         lda team_flk,y          ; (or black, his shirt light itself)
-:       sta fig_col
+        pha
+@no:    pla
+        sta fig_col
         jsr fig_draw
         inc tmp
         jmp @next
