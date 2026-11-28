@@ -562,6 +562,7 @@ def continue_to_league(v):
     print('CONTINUE:\n' + '\n'.join(t[6:9] + t[22:23]))
     assert t[6][24] == '-' and t[7][24] == '-', 'CONTINUE: the length or the players shown'
     assert 'HOME: PORT' in t[22], 'CONTINUE: not both ports'
+    assert 'CONTINUE' in t[8], 'nothing saved: not CONTINUE'
     press(v, UP)
     press(v, 0x08)                      # (RIGHT: on the length's, 7 minutes)
     assert v.mem(lab['t_row'], 1)[0] == 2, 'up past MODE'
@@ -702,7 +703,10 @@ def keepsave(drive):
                 press(v)                    # BACK TO THE TITLE
                 wait(v, lambda: at_title(v), 'the title', 180)
                 v.run_for(1)
-            print('L_SAVED %d: KEEP - the %s' % (sv, kept))
+            t = title_text(v)
+            print('L_SAVED %d: KEEP - the %s; the title: %s' % (sv, kept, t[8].strip()))
+            assert ram(v, K_CH + 2, 1) == [3] and 'SAVEGAME' in t[8], \
+                'a match saved: not SAVEGAME (Luca: what CONTINUE takes up)'
             assert ram(v, L_BLOCK + 42, 1) == [sv], 'KEEP: L_SAVED changed'
             v.poke(K_CH + 2, [2])           # LEAGUE: a new one
             press(v)

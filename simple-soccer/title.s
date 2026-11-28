@@ -718,7 +718,12 @@ show_values:
         lda t_page
         bne @forms
         jsr lp_dig              ; (MAIN: the length, the players)
-        tya                     ; (the mode's name: MODE_W letters)
+        cpy #MODE_ON            ; (CONTINUE with a match saved: SAVEGAME -
+        bne :+                  ; Luca could not tell what it took up)
+        lda L_SAVED
+        beq :+
+        iny
+:       tya                     ; (the mode's name: MODE_W letters)
         asl a
         asl a
         asl a
@@ -1256,7 +1261,8 @@ MODE_W      = * - modes
             .byte "TRAINING"
             .byte "LEAGUE  "
             .byte "CONTINUE"
-.assert * - modes = MODE_W * 4, error, "modes: not MODE_W each"
+            .byte "SAVEGAME"    ; (MODE_ON, a match saved: show_values)
+.assert * - modes = MODE_W * 5, error, "modes: not MODE_W each"
 .assert MODE_W = 8, error, "modes: 8 letters each (show_values)"
 MODE_MATCH  = 0
 MODE_TRAIN  = 1
