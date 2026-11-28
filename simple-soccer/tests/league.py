@@ -705,8 +705,8 @@ def keepsave(drive):
                 v.run_for(1)
             t = title_text(v)
             print('L_SAVED %d: KEEP - the %s; the title: %s' % (sv, kept, t[8].strip()))
-            assert ram(v, K_CH + 2, 1) == [3] and 'SAVEGAME' in t[8], \
-                'a match saved: not SAVEGAME (Luca: what CONTINUE takes up)'
+            assert ram(v, K_CH + 2, 1) == [3] and 'RESUME' in t[8], \
+                'a match saved: not RESUME (Luca: what CONTINUE takes up)'
             assert ram(v, L_BLOCK + 42, 1) == [sv], 'KEEP: L_SAVED changed'
             v.poke(K_CH + 2, [2])           # LEAGUE: a new one
             press(v)
