@@ -36,6 +36,8 @@ what:  back    a match to its full time, fire: the title again, the
                MATCH, CONTINUE first - the match as it was; then a
                league's match saved ("lmatch"): LEAGUE, CONTINUE, its
                page's RESUME THE MATCH - played out, its result in it
+       walksave a match saved while the teams come on: taken up, its
+               kick-off on the middle spot (Luca 28.11.: stuck at 0,0)
        reset   the title's choices in RAM (LEAGUE, two teams, 7 minutes,
                two players), a soft reset, the disk loaded anew: the
                title the first time's again (Luca: the same team and
@@ -402,6 +404,53 @@ def savegame(v):
     m = before.index(255, 14)                # (the first match still to play)
     assert after[m] in (0x40, 0x04) and after[42] == 0, 'its result not in the league'
     print('savegame: a league\'s match saved, taken up, its result in the league')
+
+
+def walksave(drive):
+    """a match saved while the teams come on (play.s walk_on), taken up:
+    no coming on then (enter not saved) - its kick-off through restart,
+    the ball on the middle spot, the stick able to take it (Luca 28.11.:
+    the view in the corner, 0,0, the match stuck)"""
+    v = Vice(D64, CACHE, drive=drive, title=True)
+    try:
+        wait(v, lambda: at_title(v), 'the title')
+        v.run_for(1)
+        v.poke(K_CH, [1, 0, 0, CAN, CRO, 2, 3])
+        v.cmd('break %04x' % lab['play_frame'])
+        press(v)
+        for _ in range(60):                 # (60 frames: half of them out)
+            v.cmd('x')
+        enter = v.mem(lab['enter'], 1)[0]
+        v.cmd('del')
+        assert enter, 'not coming on'
+        v.poke(lab['dbg_key'], [0x80])
+        wait(v, lambda: paused(v), 'the pause', 30)
+        v.poke(lab['dbg_key'], [0])
+        v.run_for(0.5)
+        press(v, DOWN)
+        press(v)                            # QUIT
+        v.run_for(0.5)
+        press(v, DOWN)
+        press(v)                            # YES
+        wait(v, lambda: at_title(v), 'the title after saving', 240)
+        v.run_for(1)
+        press(v)                            # MATCH, CONTINUE
+        resumed(v)
+        v.run_for(2)
+        ball = [v.mem(lab[n] + 22, 1)[0] for n in ('o_xl', 'o_xh', 'o_yl', 'o_yh')]
+        cam = v.mem(lab['cam_x'], 4)
+        print('taken up: the ball', ball, 'the view', cam)
+        v.screenshot(os.path.join(CACHE, 'league-walksave.png'))
+        assert ball == [304 & 255, 304 >> 8, 369 & 255, 369 >> 8], 'the ball not on the middle spot'
+        assert cam[1] or cam[0], 'the view in the corner'
+        for _ in range(30):                 # (the kick-off: the stick)
+            if v.mem(lab['kickoff'], 1)[0] == 0:
+                break
+            press(v, UP | FIRE)
+        assert v.mem(lab['kickoff'], 1)[0] == 0, 'no kick-off'
+        print('walksave: saved while coming on, the kick-off taken')
+    finally:
+        v.stop()
 
 
 def quit_(v):
@@ -897,6 +946,8 @@ def main():
         look(drive)
     if what in ('reset', 'all'):
         reset(drive)
+    if what in ('walksave', 'all'):
+        walksave(drive)
     print('ok')
 
 

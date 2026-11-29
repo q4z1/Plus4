@@ -592,14 +592,18 @@ play_init:
         lda #>qn_hi
         sta z_qnh + 1
         jsr line_up
-        lda #<304
-        sta o_xl + BALL
-        lda #>304
-        sta o_xh + BALL
-        lda #<369
+        lda #<304               ; the ball on the middle spot, the kick-off's
+        sta o_xl + BALL         ; place restart's too (rs_x, rs_y): a match
+        sta rs_x                ; saved while the teams came on is taken up
+        lda #>304               ; without it (enter not saved), its kick-off
+        sta o_xh + BALL         ; through restart - at 0,0 before, the view
+        sta rs_x + 1            ; in the corner, no kick-off for the stick
+        lda #<369               ; (Luca 28.11.)
         sta o_yl + BALL
+        sta rs_y
         lda #>369
         sta o_yh + BALL
+        sta rs_y + 1
         ldx #BALL
         jsr stand
         ldx #CTX_N - 1          ; each team's control: its team, all else
