@@ -36,6 +36,9 @@ what:  back    a match to its full time, fire: the title again, the
                MATCH, CONTINUE first - the match as it was; then a
                league's match saved ("lmatch"): LEAGUE, CONTINUE, its
                page's RESUME THE MATCH - played out, its result in it
+       ghost   a league going on, the stick through MODE and the second
+               line: no write shows its note or a changing word that
+               should not be seen (Luca 28.11.: a ghost line)
        walksave a match saved while the teams come on: taken up, its
                kick-off on the middle spot (Luca 28.11.: stuck at 0,0)
        reset   the title's choices in RAM (LEAGUE, two teams, 7 minutes,
@@ -62,6 +65,7 @@ CLOCK = 1773447                 # the TED's CPU clock (VICE's stopwatch)
 CACHE = os.path.expanduser('~/.cache/simple-soccer')
 FIRE, UP, DOWN = 0x10, 0x01, 0x02
 K_VARS, K_CH, L_BLOCK = 0xFCE0, 0xFCE7, 0xFFC8
+PAGE_BG = 0x05                  # (game.inc: the pages' ground, title's too)
 
 lab = labels()
 # the teams' numbers, by their names (title.s's list: new teams move the
@@ -404,6 +408,65 @@ def savegame(v):
     m = before.index(255, 14)                # (the first match still to play)
     assert after[m] in (0x40, 0x04) and after[42] == 0, 'its result not in the league'
     print('savegame: a league\'s match saved, taken up, its result in the league')
+
+
+def ghost(drive):
+    """a league going on: the stick through MODE and the second line
+    (MATCH, TRAINING, LEAGUE; CONTINUE, NEW and back), every write to
+    the second line's colours or words watched - each column seen then
+    as it was seen before the move or as it is seen after it, never
+    anything else (Luca 28.11.: a ghost line for a frame from LEAGUE to
+    TRAINING - the note, OLD ONE GOES, coloured to be seen with each move,
+    then hidden again; the word changed while seen)"""
+    lg = [0, 1, 0, 0, 0, 0] + LG_TEAMS + [0x13, 0x21, 0x00, 0x03] + [255] * 24
+    v = boot_with(lg, drive)
+    col = 0xE800 + 8 * 40 + 7               # (title.s TCOL, GAME_ROW,
+    code = col + 0x400                      # LINE_COL; MENU_W 27)
+    hits, wrong = 0, []
+
+    def look():
+        c, w = v.mem(col, 27), v.mem(code, 27)
+        return [w[i] if c[i] & 0x7F != PAGE_BG else None for i in range(27)]
+
+    def text(lk):
+        return ''.join('.' if x is None else chr(x + 64 if 0 < x < 27 else x) for x in lk)
+    try:
+        v.cmd('break %04x' % lab['joy_scan'])
+        v.cmd('watch store %04x %04x' % (col, col + 26))
+        v.cmd('watch store %04x %04x' % (code, code + 26))
+
+        def frames(n, bits, seen):
+            nonlocal hits
+            v.poke(lab['dbg_joy'], [bits])
+            while n:
+                pc = int(re.findall(r'\(C:\$([0-9a-f]{4})\)', v.cmd('x'))[-1], 16)
+                if pc == lab['joy_scan']:
+                    n -= 1
+                else:
+                    hits += 1
+                    seen.append(look())
+        moves = [UP, UP, UP, DOWN, DOWN, 0x08, 0x08, DOWN, 0x08, 0x04, 0x08, UP,
+                 0x04, 0x08, 0x04, 0x04, 0x08, 0x08, DOWN, 0x08, UP, 0x04, 0x04]
+        before = look()
+        looks = {text(before)}
+        for m in moves:                     # (from the length: MODE, then
+            seen = []                       # RIGHT, LEFT and the second line)
+            frames(3, m, seen)
+            frames(6, 0, seen)
+            after = look()
+            looks.add(text(after))
+            for lk in seen:
+                if any(x is not None and x != before[i] and x != after[i] for i, x in enumerate(lk)):
+                    wrong.append('%s between %s and %s' % (text(lk), text(before), text(after)))
+            before = after
+        v.cmd('del')
+        v.screenshot(os.path.join(CACHE, 'league-ghost.png'))
+    finally:
+        v.stop()
+    print('ghost: %d writes watched, %d wrong; the line seen as %s' % (hits, len(wrong), sorted(looks)))
+    for w in wrong[:8]:
+        print('  ', w)
+    assert hits > 50 and len(looks) == 3 and not wrong, 'a ghost line'
 
 
 def walksave(drive):
@@ -946,6 +1009,8 @@ def main():
         look(drive)
     if what in ('reset', 'all'):
         reset(drive)
+    if what in ('ghost', 'all'):
+        ghost(drive)
     if what in ('walksave', 'all'):
         walksave(drive)
     print('ok')

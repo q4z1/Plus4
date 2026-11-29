@@ -675,19 +675,18 @@ show_rows:
         sbc #>(TCODE - TCOL)
         sta t_dst + 1
         pla
+        sta t_i                 ; (the line's colour)
         ldy #MENU_W - 1
+@col:   lda t_i
+        cpx #GAME_ROW - LEN_ROW ; (the second line: its first t_gv columns
+        bne :+                  ; the background's - none of it, or only
+        cpy t_gv                ; the note not - each column its own at
+        bcs :+                  ; once: never all shown first, the note's
+        lda #C_BG               ; OLD ONE GOES flashed up, Luca)
 :       sta (t_dst),y
         dey
-        bpl :-
-        cpx #GAME_ROW - LEN_ROW ; (the second line: its first t_gv columns
-        bne @next               ; the background's - none of it, or only
-        ldy t_gv                ; the note not)
-        beq @next
-        lda #C_BG
-:       dey
-        sta (t_dst),y
-        bne :-
-        beq @next
+        bpl @col
+        bmi @next
 @team:  ldy field_at - MENU_N,x  ; "<" and ">" round the name (its label,
                                 ; HOME, PLAYER 1 ..., white throughout)
         sta TCOL + NAME_ROW * 40 - 1,y
@@ -716,8 +715,11 @@ show_values:
         cmp #MODE_LEAGUE
         bne :+
         ldy #0
-:       sty t_gv
-        txa                     ; (the mode's name, the first line's)
+:       cpy t_gv                ; (more of it hidden: the colours first,
+        sty t_gv                ; then the words - less: the words first;
+        bcc :+                  ; never shown as they change - Luca: a
+        jsr show_rows           ; ghost line from LEAGUE to TRAINING)
+:       lda t_f                 ; (the mode's name, the first line's)
         ldy #MODE_W - 1
         jsr put_mode
         lda #MODE_ON - 1        ; (CONTINUE from MODE_ON on, else NEW)
@@ -1246,8 +1248,10 @@ menu_1: .byte LEN_ROW, LINE_COL, C_TEXT
         .byte "PLAYERS:", 0
         .byte MODE_ROW, LINE_COL, C_TEXT
         .byte "MODE:", 0
-        .byte GAME_ROW, LINE_COL, C_TEXT    ; (shown with NEW for the league
-        .byte "OLD ONE GOES", 0            ; going on only: show_rows)
+        .byte GAME_ROW, LINE_COL, C_BG      ; (shown with NEW for the league
+        .byte "OLD ONE GOES", 0            ; going on only: show_rows - drawn
+                                        ; hidden, never seen till then: it
+                                        ; flashed up as look drew it anew)
         .byte MORE_ROW, LINE_COL, C_TEXT
         .byte "TEAM SETTINGS >", 0
         .byte $FF
