@@ -42,6 +42,16 @@ VIS_H       = 23                ; - but the picture ends 16 lines early
 PACE        = 3
 .endif
 
+; the play's pace, in eighths of Sensible Soccer's: 8 as it is, 7 an
+; eighth slower, 6 a quarter (build.sh: TEMPO=7) - play.s scales every
+; step (mkdata.py's sin_tab), the ball's friction, rise and gravity with
+; it, so that it goes as far and as high as before, only slower (Luca's
+; event, 29.11.: "too hectic")
+.ifndef TEMPO
+TEMPO       = 8
+.endif
+.assert TEMPO >= 6 && TEMPO <= 8, error, "TEMPO: 8, 7 or 6"
+
 MAT0        = $C000             ; picture 0: colours, codes at +$400
 FNT0        = $C800             ;   its characters
 MAT1        = $D000             ; picture 1

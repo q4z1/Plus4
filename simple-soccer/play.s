@@ -60,6 +60,18 @@ PLAYERS     = 22                ; 0-10 the joystick's team, from its keeper
 BALL        = PLAYERS           ; the last object
 NOBJ        = PLAYERS + 1
 
+; TEMPO (game.inc): the play at TEMPO/8 of its pace - aim's steps so much
+; of each speed (mkdata.py makes sin_tab so much smaller: nothing to work
+; out); so that a kick goes as far as ever, a dive or a slide as far, the
+; slowing of them so much too (SC), the ball's friction (ball_move); and
+; so that it flies as high and as far, its rise so much (SC) and gravity
+; that twice (GRAVITY). The speeds themselves as they are; the keeper's
+; guess of his dive's pace so much too (k_shot).
+.define SC(v) (((v) * TEMPO * 2 + 8) / 16)
+GRAVITY     = (18 * TEMPO * TEMPO + 32) / 64    ; ($12 at the pace)
+FRIC_GND    = SC(16)            ; the ball's friction: on the ground,
+FRIC_AIR    = SC(10)            ;   in the air
+
 SPEED_RUN   = 1024              ; the joystick's player running (c1372c),
 SPEED_BALL  = 896               ; and with the ball close (c13828): anyone's
 SPEED_JOG   = 1024              ; going to his place
@@ -115,7 +127,7 @@ HOLD_UP     = 3                 ; his arms up drawn this much higher: draw)
 ARMS_T      = 25                ; frames holding it up, then at his chest
 SPEED_DIVE  = 2048              ; his dive (c0dffc),
 SPEED_DIVE_W = 1280             ; the wrong way at a penalty (c0dffe),
-DIVE_SLOW   = 72                ; less each frame after the first two
+DIVE_SLOW   = SC(72)            ; less each frame after the first two
                                 ; (about as its: some 60 pixels in all)
 SHOT_L      = 263               ; a shot at his goal: crossing his line
 SHOT_R      = 344               ; this far across
@@ -133,14 +145,14 @@ HOLD_Z      = 12                ; touched it, this low: the other team
                                 ; takes it only by a tackle
 SLIDE_T     = 50                ; a sliding tackle's frames,
 SPEED_SLIDE = 1792              ; its speed at first,
-SLIDE_DECEL = 48                ; less each frame,
+SLIDE_DECEL = SC(48)            ; less each frame,
 SLIDE_REACH = 64                ; the ball this near (squared) it reaches
 DHEAD_REACH = 254               ; (a diving header this: Luca, beyond the real)
                                 ; (Sensible Soccer's, c13f7a; a diving
                                 ; header too),
 SLIDE_Z     = 8                 ; this low
 FALL_T      = 50                ; frames one knocked over by it lies (c10f0c)
-FALL_DECEL  = 96                ; and slides on slower each frame (c14150)
+FALL_DECEL  = SC(96)            ; and slides on slower each frame (c14150)
 FOUL_D2     = 800               ; a foul only this near the ball (squared)
 LOCK_T      = 24                ; frames the other team cannot dribble it
                                 ; (the C64's 12 of its 25 a second)
@@ -160,9 +172,9 @@ DHEAD_D2    = 2450              ; stick pushed, the ball higher than 8 this
 TRY_D2      = 4096              ; a header tried, the ball this near: within
 JUMP_D2     = 254               ; this he jumps, else dives at it (Luca)
 SPEED_DHEAD = 2048              ; so fast, slowing so much a frame, and in
-DHEAD_DECEL = 36                ; the first frames of it heads the ball 8 -
+DHEAD_DECEL = SC(36)            ; the first frames of it heads the ball 8 -
 DHEAD_T     = 16                ; 15 high on: a quarter faster than he goes,
-DHEAD_DZ    = $00A0             ; rising 0.625
+DHEAD_DZ    = SC($00A0)         ; rising 0.625
 HEAD_LO     = 13                ; a header (head): the ball this high and up
 HEAD_HI     = 26                ; to this, its distance squared at most
 HEAD_D2     = 100               ; HEAD_D2 from him; headed on at HEAD_SPEED,
@@ -204,19 +216,18 @@ CHARGE_N    = 12                ; fire held on after a shot: steps (two frames
                                 ; each) it goes harder (charge)
 CHARGE_D    = 64                ; a step's speed (a throw-in's half): 1792 to
                                 ; 2560, as fire held before the shot went
-CHARGE_DZ   = $20               ; pulled back, a step's rise, to LIFT_HI_DZ
+CHARGE_DZ   = SC($20)           ; pulled back, a step's rise, to LIFT_HI_DZ
 SHOT_CPU    = 13                ; the computer's sh_pow: 2208, as ever
 SHOT_SPEED  = 2208
-SHOT_DZ     = $0170             ; its rise, 8.8: 1.44 - over the heads
+SHOT_DZ     = SC($0170)         ; its rise, 8.8: 1.44 - over the heads
                                 ; (13) from some 14 frames to 27, its top
                                 ; 14.7 under the bar (17); 1.25 had it at
                                 ; 11 at most: everyone in its way took it
-SET_DZ      = $0140             ; a set piece's kick's rise: 1.25
-.assert >SET_DZ = >SHOT_DZ, error, "shot: SET_DZ, SHOT_DZ one high byte"
+SET_DZ      = SC($0140)         ; a set piece's kick's rise: 1.25
 FAST_SP     = $0600             ; a ball this fast (a shot) the joystick's
 FAST_Z      = 6                 ;   player takes only this low
-LIFT_DZ     = $0160             ; the aftertouch's lift: 1.375,
-LIFT_HI_DZ  = $0200             ;   pulled back 2
+LIFT_DZ     = SC($0160)         ; the aftertouch's lift: 1.375,
+LIFT_HI_DZ  = SC($0200)         ;   pulled back 2
 
         .segment "MATCHZP": zeropage
 ; the title's synth's zero page ($A8 on: music.s) and the 8 bytes below
@@ -2258,6 +2269,7 @@ shot:
         jsr ball_ahead
         jsr aim_to
         jsr shot_power
+.if >SET_DZ = >SHOT_DZ
         lda #<SHOT_DZ
         ldy kickoff             ; (a set piece's kick, a throw-in: as
         beq :+                  ; before, their flights set by it - at
@@ -2265,6 +2277,17 @@ shot:
 :       sta o_dzf + BALL        ; came down into the heads)
         lda #>SHOT_DZ
         sta o_dzl + BALL
+.else
+        ldy kickoff             ; (TEMPO 6: SET_DZ under 1, SHOT_DZ not)
+        beq :+
+        lda #<SET_DZ
+        ldy #>SET_DZ
+        jmp :++
+:       lda #<SHOT_DZ
+        ldy #>SHOT_DZ
+:       sta o_dzf + BALL
+        sty o_dzl + BALL
+.endif
         jsr sfx_kick
         jsr at_throw            ; (a long throw-in: from his head - and no
         beq @at                 ; aftertouch: on its fifth frame it set it
@@ -3265,6 +3288,12 @@ kicked: ; (on the ground - a throw-in's from his head: at_throw)
         jsr at_throw
         sta o_zl + BALL
         sty o_dzl + BALL
+.if TEMPO <> 8
+        beq :+                  ; (a throw-in: its rise's low byte too)
+        lda #<SC($0100)
+        sta o_dzf + BALL
+:
+.endif
         lda #$FF
         jmp sfx_kick
 
@@ -3278,7 +3307,7 @@ at_throw:
         cmp #R_THROW
         bne @no
         lda #12
-        ldy #1
+        ldy #>SC($0100)         ; (its rise: 1, kicked)
         rts
 @no:    lda #0
         rts
@@ -3490,11 +3519,11 @@ ball_move:
         jeq @height
         jsr aim
         ldx #BALL
-        ; friction: 16 on the ground, 10 in the air
-        lda #16
+        ; friction: 16 on the ground, 10 in the air (TEMPO: FRIC_*)
+        lda #FRIC_GND
         ldy o_zl,x
         beq :+
-        lda #10
+        lda #FRIC_AIR
 :       jsr slow
         step_in
         ; turning: a picture on every 16 pixels it rolls (a frame goes
@@ -3520,7 +3549,7 @@ ball_move:
                                 ; lying, or rolling
 :       lda o_dzf,x             ; gravity
         sec
-        sbc #$12
+        sbc #GRAVITY
         sta o_dzf,x
         bcs :+
         dec o_dzl,x
@@ -3574,7 +3603,7 @@ ball_move:
         ; too little to bounce: it lies
         bne @walls
         lda o_dzf,x
-        cmp #$A1
+        cmp #SC($A1)
         bcs @walls
         lda #0
         sta o_dzf,x
@@ -3810,11 +3839,14 @@ aim:
         cmp #$FF
         bne :+
         rts                     ; (at the destination)
-:       cpx #BALL               ; the ball slowed only by its friction:
-        bne @full               ; less of the same (fric)
-        jsr fric
+:
+.if TEMPO = 8
+        cpx #BALL               ; the ball slowed only by its friction:
+        bne @full               ; less of the same (fric; with TEMPO 7
+        jsr fric                ; not: no room for it)
         bcs @full
         rts
+.endif
 @full:  lda o_spl,x
         sta c_spl,x
         sta smul_l
@@ -3843,8 +3875,9 @@ aim:
         cpx #BALL
         beq :+
         jmp triple
-
-:       lda z_p                 ; the ball's: noted for its friction
+:
+.if TEMPO = 8
+        lda z_p                 ; the ball's: noted for its friction
         sta b_py0
         lda c_th,x
         sta b_th
@@ -3877,9 +3910,10 @@ aim:
         sta b_d + 6
         lda z_f10 + 1
         sta b_d + 7
+.endif
         rts
 
-
+.if TEMPO = 8
 ; fric: carry clear if the ball's step could be had from the last one,
 ; the same way and the speed just its friction (16 or 10) less: sin *
 ; friction off the product (the step's two bytes and the one below) -
@@ -3975,6 +4009,7 @@ mul_f:
         adc z_f2 + 1
         sta z_f10 + 1
         rts
+.endif
 
 ; angle: z_th = the angle (256 to the circle, 0 down, 64 right,
 ; clockwise from below the way Sensible Soccer counts) of the way z_ax,
@@ -6802,6 +6837,17 @@ k_shot:
 :       clc
         adc #6
         sta z_t8
+.if TEMPO <> 8
+        lsr a                   ; (TEMPO: his dive so much slower - less
+        lsr a                   ; an eighth, or a quarter)
+.if TEMPO = 7
+        lsr a
+.endif
+        eor #$FF
+        sec
+        adc z_t8
+        sta z_t8
+.endif
         lda #0                  ; * the frames left
         ldy k_f
         beq @dive
@@ -7003,7 +7049,7 @@ k_high:
         jeq @no                 ; (not down in 255 frames)
         lda z_dvd               ; (gravity, then the step up or down)
         sec
-        sbc #$12
+        sbc #GRAVITY
         sta z_dvd
         bcs :+
         dec z_dvd + 1

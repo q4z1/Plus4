@@ -19,8 +19,10 @@ set -e
 cd "$(dirname "$0")"
 B=${CC65_BIN:-$HOME/.local/share/cc65-vs64/bin}
 mkdir -p build/gen
-# PACE=2: a picture every second frame instead of every third (game.inc)
-DEFS=${PACE:+--asm-define PACE=$PACE}
+# PACE=2: a picture every second frame instead of every third (game.inc);
+# TEMPO=7 or 6: the play at 7/8 or 6/8 of its pace (game.inc; mkdata.py's
+# sin_tab too)
+DEFS="${PACE:+--asm-define PACE=$PACE} ${TEMPO:+--asm-define TEMPO=$TEMPO}"
 python3 tools/mkdata.py
 python3 tools/mkmusic.py
 python3 tools/mkflags.py

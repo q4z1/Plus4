@@ -26,7 +26,8 @@ and the colours, for the code):
                it (play.s angle). The angle
                Sensible Soccer steers by, linear in dy/dx rather than a
                true arc tangent
-  sin_tab      127 * sin, 256 steps to a circle (signed)
+  sin_tab      127 * sin, 256 steps to a circle (signed); with TEMPO
+               (game.inc, the environment's) 7: * 7 / 8
   lib_*        the formations (data/tactics.txt), for the title, which
                copies the two the teams play into play.s's tac_*: for
                each and each player (0-10 the team at the bottom, 11-21
@@ -1151,9 +1152,12 @@ def main():
         out.write('atan_tab:               ; (big - 16) * 32 + small\n')
         hexrows(out, bytes(atan(big, small) if small <= big else 0
                            for big in range(16, 32) for small in range(32)))
-        out.write('sin_tab:\n')
-        hexrows(out, bytes((int(round(32767 * math.sin(2 * math.pi * i / 256))) >> 8) & 255
-                           for i in range(256)))
+        # (TEMPO, game.inc: the play at TEMPO/8 of its pace - every step
+        # that much shorter, by the table play.s aim makes them with)
+        tempo = int(os.environ.get('TEMPO', '8'))
+        out.write('sin_tab:                ; * %d / 8 (TEMPO)\n' % tempo)
+        hexrows(out, bytes((int(round(32767 * tempo / 8 * math.sin(2 * math.pi * i / 256))) >> 8)
+                           & 255 for i in range(256)))
     with open(os.path.join(GEN, 'logo.inc'), 'w') as out, \
             open(os.path.join(GEN, 'logodata.inc'), 'w') as data:
         boot_logo(out, data)
