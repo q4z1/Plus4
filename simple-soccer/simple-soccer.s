@@ -659,12 +659,11 @@ draw:
         adc tmp2                ; direction * 3
         adc step_img,y
 @img:   sta fig_img
-        ldy o_zl,x              ; (a header's jump: his running picture,
-        bne @up                 ; shadow and all - the arms up were the
-        cmp #IMG_HOLD           ; keeper's, said Luca; a throw-in: three
-        bcc :+                  ; lines higher, the hands over the head;
-                                ; the arms up as well - a keeper's, one
-                                ; cheering)
+        ldy o_zl,x              ; (a header's jump: his own picture,
+        bne @up                 ; pose_of's, shadow and all; a throw-in:
+        cmp #IMG_HOLD           ; three lines higher, the hands over the
+        bcc :+                  ; head; the arms up as well - a keeper's,
+                                ; one cheering)
 @up:    lda fig_y
         sec
         sbc #3

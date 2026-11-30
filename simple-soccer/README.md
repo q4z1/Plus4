@@ -36,8 +36,8 @@ on YouTube (made by `tests/trailer.py`).
 | fire and a direction, the ball low and near you | space and a cursor key | sliding tackle, that way |
 | fire, held | space | shot, at once - held on, the harder; pulled back meanwhile, the higher; the stick across bends it |
 | fire, a ball at head height near you | space | header, the stick's way (let go: towards the goal) |
-| fire, a ball in the air further off (up to 64 pixels) | space | diving header at it, head first - hit or miss |
-| fire and a direction, the ball 8 - 15 high near you | space and a cursor key | diving header, that way (higher: he jumps and heads it that way) |
+| fire, a ball in the air further off (up to 64 pixels) | space | he jumps where he is - heads it if it comes to his head |
+| fire and a direction, a ball in the air near you (up to 64 pixels) | space and a cursor key | diving header, that way - hit or miss |
 | | RUN/STOP or P | pause |
 | in the pause: up, down, fire let go | cursor keys, space (RUN/STOP, P: on) | CONTINUE, or QUIT the match |
 
@@ -607,8 +607,9 @@ and leave screenshots (`why-*.png`).
 
 A ball 13 to 26 high within 10 pixels of your joystick's player, fire
 pressed, is headed on - neither original has such a header, Luca missed
-it: he jumps - his running picture three lines higher, his shadow with
-him (the arms up were a keeper's, said Luca) - for 16 frames, and heads it at 1536, rising
+it: he jumps - a picture of his own, upright, his legs drawn up, three
+lines higher, his shadow on the ground under him (the arms up were a
+keeper's, said Luca; Luca had never seen a header's jump) - for 16 frames, and heads it at 1536, rising
 as a diving header's, the way the stick points (let go: towards the
 goal his team attacks). Not a keeper (his hands), nor one who has just
 kicked it. The computer's team heads only its own team's balls - a
@@ -637,28 +638,27 @@ header) and pressed anew (headed).
 Fire pressed with the ball in the air near him - higher than a sliding
 tackle's 8, however high (by instinct, said Luca: above 40 he slid for
 it), within 64 pixels - and he goes for it at once, even with fire only
-tapped. Within 16 pixels he jumps for it: if it comes to his head while
-he is up, he heads it as above. Further off he dives at it, head first,
-the way to the ball (the nearest of the eight), and heads it on if it is
-within 16 pixels of him and up to 26 high in the first frames of his
-dive - further than a sliding tackle reaches, beyond the real, as Luca
-wanted: a flying ball is not only for one right under it. Else it is a
-try missed, and everyone sees it (Luca: many more tries at headers, at
-corners too; `tests/header.py across, across30` - a ball flying across
-15 and 30 pixels in front of him, fire as it is 50 pixels off). A lower ball is still a
-sliding tackle's, fire and the stick still a diving header - for a ball
-up to 15 high, the height the dive heads; a higher one with the stick
-pushed is a try too, headed the stick's way (he dived under it for
-nothing before - Luca wondered if headers want no way pushed). The
-computer tries none. `tests/header.py` try, miss and tryup.
+tapped. The stick let go, he jumps where he is: if it comes to his head
+while he is up, he heads it as above. With the stick pushed he dives
+that way, head first - the diving header below. Where he goes is the
+stick's, never the ball's: he once dived at the ball of himself, and
+Luca found the header no matter of skill (30.11.) - now a way chosen
+wrong, or a dive too soon, misses it. Else it is a try missed, and
+everyone sees it (Luca: many more tries at headers, at corners too;
+`tests/header.py across, across30` - a ball flying across 15 and 30
+pixels in front of him, fire with the stick up-left and up as it is 50
+pixels off: headed; `acrossno` the stick let go, `acrossdn` the stick
+down: missed). A lower ball is still a sliding tackle's. The computer
+tries none. `tests/header.py` try, miss and tryup.
 
 Above or below that a ball in the air goes over the players' heads unless one of them goes
 for it - and the other header is the diving one, as Sensible Soccer has no
 other (c13af4, c140d4): fire pressed with the
-stick pushed, the ball 9 to 15 high and within 49 pixels, and two
+stick pushed, the ball higher than 8 and within 64 pixels, and two
 frames on your player dives the stick's way (2048, slowing 36 a frame);
-in the first 16 frames of his dive, the ball 8 to 15 high and within 8
-pixels, he heads it on - the way he dives, a step nearer the stick's, a
+in the first 16 frames of his dive, the ball 8 to 26 high and within 16
+pixels (Sensible Soccer's 8 to 15 and 8: Luca wanted dives at head
+height, from further too), he heads it on - the way he dives, a step nearer the stick's, a
 quarter faster than he goes (some 2400) and rising (0.625). The yellow
 team makes no diving header, as Sensible Soccer's computer team does not
 (its brain never presses fire for it). There are no crosses
@@ -1002,7 +1002,8 @@ but for chance. One higher than he gets - a lob - goes over him. His
 dive is drawn level in the air, his arms on ahead
 - pictures drawn for this game (the C64's lean over at 45 degrees and,
 without their shadows, look like a player falling over); a diving
-header has them too.
+header has them too. His shirt in them is as long as a player standing
+is tall: it was twice that, and Luca saw Superman fly over the pitch.
 
 His hands, as the laws have them (Sensible Soccer's keeper takes any
 ball he gets to; Luca asked for it): only in his box - a ball he gets to

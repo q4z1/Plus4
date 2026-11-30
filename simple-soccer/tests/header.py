@@ -12,26 +12,28 @@ none      the stick let go, fire held: headed towards the goal his team
           attacks (up)
 nofire    the stick up, no fire: no header - it goes over him (Luca:
           headers of themselves met every ball going by)
-high      the ball far over his head (90 high), fire held: he jumps for
-          it all the same (Luca: by instinct - above 40 he slid), no header
+high      the ball far over his head (90 high), the stick up, fire held:
+          he goes for it all the same, a dive the stick's way (Luca: by
+          instinct - above 40 he slid), no header
 runner    7 the runner to a pass to him (recv, helper), the joystick on 9
           far off: no header of himself (the joystick's team's runner
           heads none)
 try       fire only tapped as the ball (18 high) is still some 30 pixels
-          off, the stick let go: he dives at it at once, head first, and
-          heads it (Luca: many more tries at headers; a dive at a flying
-          ball - within JUMP_D2 he jumps)
+          off, the stick let go: he jumps up at once and heads it as it
+          comes (Luca: many more tries at headers)
 miss      tapped so as the ball goes over him (36 high): he dives or
           jumps - a try missed, seen - and does not head it
 tryup     as try, the ball 22 high, the stick pushed up with the tap: he
-          goes for it and heads it - the stick's diving header starts
-          only at 8 - 15 high, under this one he dived for nothing (Luca:
-          do the headers want no way pushed?)
+          dives up, the stick's way, and heads it
 across    a ball flying across 15 pixels in front of him, 14 high, from
-          the left: fire tapped as it is 50 pixels off - he dives at it
-          and heads it (Luca: a dive at a flying ball within a range
-          beyond the real, not only under it)
-across30  the same 30 pixels in front, 20 high
+          the left: fire tapped with the stick up-left as it is 50 pixels
+          off - he dives to meet it and heads it (Luca, 30.11.: the way the
+          stick's, not at the ball - a header a matter of skill; straight
+          up he is past its way before it comes)
+across30  the same 30 pixels in front, 20 high, the stick up
+acrossno  as across, the stick let go: he jumps where he is, the ball
+          goes by in front of him - no header
+acrossdn  as across, the stick down: he dives away from it - no header
 cpu       a cyan shot at head height up the pitch at the computer's 20
           (its runner): no header - it goes over him (Luca: the computer
           intercepts every ball by a header; Sensible Soccer's computer
@@ -72,8 +74,10 @@ CASES = {
     'try': (9, 'fire', 18, 'up', HEAD_SPEED),
     'miss': (9, 'fire', 36, None, 0),
     'tryup': (9, 'up+fire', 22, 'up', HEAD_SPEED),
-    'across': (9, 'fire', 14, None, 0),
-    'across30': (9, 'fire', 20, None, 0),
+    'across': (9, 'up+left+fire', 14, 'up', 0),
+    'across30': (9, 'up+fire', 20, 'up', 0),
+    'acrossno': (9, 'fire', 14, None, 0),
+    'acrossdn': (9, 'down+fire', 14, None, 0),
     'cpu': (20, '', 18, None, 0),
     'cpuown': (20, '', 18, 'down', HEAD_SPEED),
     'cpukick': (20, '', 11, 'down', HEAD_SPEED),
@@ -208,8 +212,11 @@ def run_try(v, name):
 
 def run_across(v, name):
     """9 at (304, 500), a ball flying right across in front of him; fire
-    tapped (four frames) once it is within 50 pixels"""
+    tapped (four frames, with the case's stick) once it is within 50
+    pixels"""
     dy = 30 if name == 'across30' else 15
+    tap = bits(CASES[name][1])
+    want = CASES[name][3] is not None
     z = CASES[name][2]
     v.poke(lab['dbg_joy'], [0])
     for _ in range(6):
@@ -231,24 +238,29 @@ def run_across(v, name):
     for a, vals in s.pokes:
         v.poke(a, vals)
     v.poke(OFF_PL, [0xFF])
-    tapped, dived = None, False
+    tapped, dived, jump = None, False, 0
     for f in range(60):
         bx, by = word(v, 'o_xl', 'o_xh', BALL), word(v, 'o_yl', 'o_yh', BALL)
         if tapped is None and (bx - 304) ** 2 + (by - 500) ** 2 <= 50 ** 2:
-            v.poke(lab['dbg_joy'], [BITS['fire']])
+            v.poke(lab['dbg_joy'], [tap])
             tapped = f
         elif tapped is not None and f == tapped + 4:
             v.poke(lab['dbg_joy'], [0])
         v.cmd('x')
         dived = dived or v.mem(lab['o_slide'] + 9, 1)[0] != 0
+        jump = max(jump, v.mem(lab['o_zl'] + 9, 1)[0])
+        if f == tapped and tapped is not None or tapped is not None and f == tapped + 3:
+            v.screenshot(os.path.join(WORK, 'header-%s-%d.png' % (name, f - tapped)))
         if v.mem(lab['last_pl'], 1)[0] == 9:
             v.screenshot(os.path.join(WORK, 'header-%s.png' % name))
-            return dived, '9 headed it (dived %s, tapped at frame %s)' % (dived, tapped)
-    return False, 'no header (dived %s, tapped at frame %s)' % (dived, tapped)
+            return want and dived, '9 headed it (dived %s, his jump %d, tapped at frame %s)' % (
+                dived, jump, tapped)
+    return not want and (dived or jump > 0), 'no header (dived %s, his jump %d, tapped at frame %s)' % (
+        dived, jump, tapped)
 
 
 def run(v, name):
-    if name in ('across', 'across30'):
+    if name.startswith('across'):
         return run_across(v, name)
     if name in ('cpu', 'cpuown', 'cpukick'):
         return run_cpu(v, name)
@@ -291,7 +303,7 @@ def run(v, name):
     for a, vals in s.pokes:
         v.poke(a, vals)
     v.poke(OFF_PL, [0xFF])
-    jump = 0
+    jump, dived = 0, False
     for f in range(40):
         if fire:
             by = word(v, 'o_yl', 'o_yh', BALL)
@@ -301,7 +313,8 @@ def run(v, name):
                 fire = False
         v.cmd('x')
         jump = max(jump, v.mem(lab['o_zl'] + who, 1)[0])
-        if v.mem(lab['last_pl'], 1)[0] == who and jump:
+        dived = dived or v.mem(lab['o_slide'] + who, 1)[0] != 0
+        if v.mem(lab['last_pl'], 1)[0] == who and (jump or dived):
             v.cmd('x')
             raw = [v.mem(lab[n] + BALL, 1)[0] for n in ('o_xl', 'o_xh', 'o_yl', 'o_yh',
                                                           'o_txl', 'o_txh', 'o_tyl', 'o_tyh',
@@ -314,10 +327,11 @@ def run(v, name):
             went = 'up' if ty < by - 500 and abs(tx - bx) < 100 else \
                 'right' if tx > bx + 500 and abs(ty - by) < 100 else '(%d,%d)' % (tx - bx, ty - by)
             ok = way == went and abs(sp - speed) <= 40
-            return ok, '%d headed it %s at %d, his jump %d' % (who, went, sp, jump)
+            return ok, '%d headed it %s at %d, his jump %d, dived %s' % (who, went, sp, jump, dived)
     zb = v.mem(lab['o_zl'] + BALL, 1)[0]
-    return way is None and (name != 'high' or jump > 0), 'no header (the ball %d high, last %d, his jump %d)' % (
-        zb, v.mem(lab['last_pl'], 1)[0], jump)
+    return way is None and (name != 'high' or jump > 0 or dived), \
+        'no header (the ball %d high, last %d, his jump %d, dived %s)' % (
+            zb, v.mem(lab['last_pl'], 1)[0], jump, dived)
 
 
 def main():

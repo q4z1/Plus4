@@ -752,15 +752,17 @@ RUN_BASE = [0x20, 0x24, 0x28, 0x2C, 0x30, 0x34, 0x38, 0x3C]
 RUN_FRAMES = [b + f for b in RUN_BASE for f in (0, 1, 3)]
 # Then the poses: lying feet first (sliding tackles, one each way), the
 # keeper's dives (our own: level in the air, one each way), down on the ground,
-# holding the ball up, and a throw-in (our own: facing right, the ball
-# held and thrown, then the same facing left)
+# holding the ball up, a throw-in (our own: facing right, the ball
+# held and thrown, then the same facing left) and a header's jump (our
+# own, facing down - every way)
 POSES = [('SLIDE_A', 0x4E), ('SLIDE_B', 0x52), ('DIVE_A', 0x64), ('DIVE_B', 0x65),
          ('DOWN', 0x59), ('HOLD', 0x5A),
-         ('THROW_RA', 0x60), ('THROW_RB', 0x61), ('THROW_LA', 0x62), ('THROW_LB', 0x63)]
+         ('THROW_RA', 0x60), ('THROW_RB', 0x61), ('THROW_LA', 0x62), ('THROW_LB', 0x63),
+         ('JUMP', 0x66)]
 THROWS = {0x60, 0x61, 0x62, 0x63}
 # the poses with a shadow below them, as the running ones (the others
 # lie on the ground or are our own, in the air)
-SHADOWED = {0x5A}
+SHADOWED = {0x5A, 0x66}
 # Then the figures of the score and the minute shown while the ball is
 # dead: digits 3 x 7 multicolour pixels, and a dash, drawn like players
 DIGITS = {

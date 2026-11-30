@@ -164,13 +164,15 @@ BR_KICKED   = 13                ; and from its team's last (c1547a: $56 < 13)
 CPU_SLIDE_D2 = 200              ; the yellow runner slides in this near it
 CPU_OPP_D2  = 3200              ; the cyan player this near it (c154a8)
 DHEAD_Z_LO  = 8                 ; a diving header (Sensible Soccer's only
-DHEAD_Z_HI  = 15                ; header, c13af4, c140d4): fire pressed, the
-DHEAD_D2    = 2450              ; stick pushed, the ball higher than 8 this
-                                ; near (squared); he dives the stick's way,
-                                ; (heading it up to HEAD_HI: Luca wanted
-                                ; dives at head height, from further too)
-TRY_D2      = 4096              ; a header tried, the ball this near: within
-JUMP_D2     = 254               ; this he jumps, else dives at it (Luca)
+DHEAD_D2    = 2450              ; header, c13af4, c140d4): fire pressed, the
+                                ; stick pushed, the ball higher than 8 (and
+                                ; TRY_D2 near, squared); he dives the
+                                ; stick's way, heading it up to HEAD_HI
+                                ; (Luca: dives at head height, from further
+                                ; too - and the way chosen, not at the
+                                ; ball: a wrong one misses it)
+TRY_D2      = 4096              ; a header tried, the ball this near: the
+                                ; stick let go, he jumps up for it
 SPEED_DHEAD = 2048              ; so fast, slowing so much a frame, and in
 DHEAD_DECEL = SC(36)            ; the first frames of it heads the ball 8 -
 DHEAD_T     = 16                ; 15 high on: a quarter faster than he goes,
@@ -1543,8 +1545,8 @@ control:
         cmp #$80                ; (the shot on its way: fire held on)
         jcs @charge
         lda kickoff             ; pressed, the stick pushed, the ball in
-        bne @foot               ; the air near him: a diving header (as
-        ldx ctrl                ; Sensible Soccer has only that, c13af4)
+        bne @foot               ; the air near him: a diving header the
+        ldx ctrl                ; stick's way (Sensible Soccer's, c13af4)
         lda fire_n
         bne @foot
         jsr can_dive
@@ -1572,21 +1574,14 @@ control:
         sta fire_n
         ldx ctrl
         jmp slide
-@try:   jsr can_try             ; (the ball in the air near him: he jumps
-        bcs @held               ; for it - head heads it if it comes, Luca:
-        lda #$FF                ; many more tries, missed ones too)
-        sta fire_n
-        lda tmp + 1             ; (further than a jump reaches: he dives
-        bne @dive               ; at it, head first - Luca: not only under
-        lda tmp                 ; the ball, a dive at a flying ball within
-        cmp #JUMP_D2 + 1        ; a range beyond the real, hit or miss)
-        bcs @dive
-        lda #HEAD_T
-        sta o_zl,x
+@try:   jsr can_try             ; (the ball in the air near him, the stick
+        bcs @held               ; let go: he jumps up for it - head heads
+        lda #$FF                ; it if it comes, Luca: many more tries,
+        sta fire_n              ; missed ones too; no more dives at the
+        lda #HEAD_T             ; ball, Luca 30.11.: the way the stick's,
+        sta o_zl,x              ; a header a matter of skill)
         sta jumps
         rts
-@dive:  jsr ball_way
-        jmp dive_way
 @held:  lda fire_n                ; (held SHOT_HOLD: the shot, as soon as
         cmp #SHOT_HOLD          ; the ball is at his feet - fire held on
         bcc @done               ; charges it: $80 on, a throw-in $C0 on)
@@ -2122,27 +2117,16 @@ can_kick:
 @no:    sec
         rts
 
-; can_dive: carry clear if the stick is pushed and the ball in the air
-; (higher than DHEAD_Z_LO, at most DHEAD_Z_HI) near player X (TRY_D2).
-; Higher, he jumps for it (can_try) and heads it the stick's way - the
-; dive heads only DHEAD_Z_HI high: under a higher ball he dived for
-; nothing (Luca: do the headers want no way pushed?). Keeps X.
+; can_dive: carry clear if the stick is pushed and player X may go for a
+; header (can_try: the ball in the air, however high, near him): he dives
+; the stick's way, heading it if it comes to him low enough (HEAD_HI) -
+; under a higher ball, or the way wrong, he dives for nothing. The stick
+; let go, he jumps for it (control's @try). Keeps X.
 can_dive:
         jsr stick_way
         cmp #8
-        beq @no
-        lda o_zl + BALL
-        cmp #DHEAD_Z_LO + 1
-        bcc @no
-        cmp #DHEAD_Z_HI + 1
-        bcs @no
-        jsr mate_dist
-        lda tmp
-        cmp #<(TRY_D2 + 1)
-        lda tmp + 1
-        sbc #>(TRY_D2 + 1)
-        rts
-@no:    sec
+        jne can_try
+        sec
         rts
 
 ; can_slide: carry clear if the joystick's player X slides for the ball
@@ -2247,7 +2231,6 @@ stick_way:
 ; (slides heads it on when he reaches it). Keeps X.
 dive_head:
         jsr stick_way           ; (the stick's way)
-dive_way:                       ; (A's: at the ball, control's @dive)
         sta o_dir,x
         jsr slide
         lda #1
@@ -3331,6 +3314,17 @@ pass_bh:    .byte >0, >48, >96, >144, >192, >256, >320, >384, >384
 ; mate_way: the way from the ball to player X, 0 up .. 255 clockwise, in
 ; A; carry set when he is on it. Keeps X.
 mate_way:
+        jsr from_ball
+        jsr angle
+        bcs :+
+        lda #128                ; theta to the way: (128 - theta) & 255
+        sec
+        sbc z_th
+        clc
+:       rts
+
+; from_ball: z_ax, z_ay = player X's place less the ball's. Keeps X.
+from_ball:
         lda o_xl,x
         sec
         sbc o_xl + BALL
@@ -3345,13 +3339,7 @@ mate_way:
         lda o_yh,x
         sbc o_yh + BALL
         sta z_ay + 1
-        jsr angle
-        bcs :+
-        lda #128                ; theta to the way: (128 - theta) & 255
-        sec
-        sbc z_th
-        clc
-:       rts
+        rts
 
 ; mate_dist: tmp = the distance squared from the ball to player X, $FFFF
 ; from 256 either way. Keeps X.
@@ -5072,11 +5060,10 @@ can_head:
 ; goes for a header (control): the ball in the air - higher than a
 ; sliding tackle's (SLIDE_Z), however high - and near (TRY_D2, tmp its
 ; distance squared); not a keeper, nor one sliding or in the air, nor the
-; one who has just kicked it. Within JUMP_D2 he is up HEAD_T frames, head
-; heads it if it comes to his head meanwhile; further he dives at it,
-; head first (dive_way), heading it up to HEAD_HI high within DHEAD_REACH
-; - else a try missed (Luca: more tries at headers, at corners too,
-; missed ones as well; a dive at a flying ball, beyond the real). Keeps X.
+; one who has just kicked it. He is up HEAD_T frames, head heads it if
+; it comes to his head meanwhile - else a try missed (Luca: more tries at
+; headers, at corners too, missed ones as well). The stick pushed, it is
+; a diving header its way (can_dive). Keeps X.
 can_try:
         jsr cpu_side            ; (the computer heads none: no tries)
         bcs @no
@@ -6995,16 +6982,7 @@ k_high:
         adc #1
         cmp #2
         jcc @no
-:       lda o_xl + BALL         ; (the ball: z_ax, z_ay)
-        sta z_ax
-        lda o_xh + BALL
-        sta z_ax + 1
-        lda o_yl + BALL
-        sta z_ay
-        lda o_yh + BALL
-        sta z_ay + 1
-        ldy #0                  ; in his box now
-        jsr k_area
+:       jsr ball_box            ; in his box now (the ball: z_ax, z_ay)
         jcs @no
         ldy #4                  ; in his goal area, or the die
         jsr k_area
@@ -8167,7 +8145,7 @@ pose_of:
         txa
         beq :+
         cpx #11
-        bne @none
+        bne @jump
 :       lda o_dive,x
         beq @hold
         cmp #DIVE_T - DIVE_AIR + 1
@@ -8191,6 +8169,10 @@ pose_of:
         lda #IMG_HOLD
         rts
 @down:  lda #IMG_DOWN
+        rts
+@jump:  lda o_zl,x              ; a header's jump: his own picture, the
+        beq @none               ; same every way (MAIN: no room for two)
+        lda #IMG_JUMP
         rts
 @none:  lda goal                ; (Luca: celebrations - after a goal the
         beq @ft                 ; scorers' team, at full time the winners:
@@ -9048,27 +9030,14 @@ br_cone:
 ; mate_dist found) - a look that costs no angle: br_cone's cone (22.5
 ; degrees either side) lies inside it. Keeps X.
 near45:
-        lda o_xl,x              ; dx, dy from the ball to him (z_ax, z_ay:
-        sec                     ; angle's, worked out anew after), and
-        sbc o_xl + BALL         ; their sizes (z_sx, z_sy)
-        sta z_ax
-        lda o_xh,x
-        sbc o_xh + BALL
-        sta z_ax + 1
-        lda z_ax
-        ldy z_ax + 1
+        jsr from_ball           ; dx, dy from the ball to him (z_ax, z_ay:
+        lda z_ax                ; angle's, worked out anew after), and
+        ldy z_ax + 1            ; their sizes (z_sx, z_sy)
         bpl :+
         eor #$FF
         clc
         adc #1
 :       sta z_sx
-        lda o_yl,x
-        sec
-        sbc o_yl + BALL
-        sta z_ay
-        lda o_yh,x
-        sbc o_yh + BALL
-        sta z_ay + 1
         lda z_ay
         ldy z_ay + 1
         bpl :+

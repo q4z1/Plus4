@@ -127,6 +127,10 @@ def main():
                 line = LINE[team ^ flip ^ 1]
                 if abs(pos[k][1] - line) > KEEPER_OUT:
                     tell('keeper', '%d at %s, his line y %d' % (k, pos[k], line))
+                    print('        %s' % state(lab, a0, raw, k))
+                    print('        ctrl %d/%d, kick_pl %d, last_pl %d, half %d, flip %d, the ball at %s'
+                          % (m('ctrl'), m('ctrl_b'), m('kick_pl'), m('last_pl'), m('half'), flip,
+                             pos[BALL]))
             if live and z > 0 and last and z == last_z and dz == last_dz:
                 hang += 1
                 if hang == HANG:
