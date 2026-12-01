@@ -7,7 +7,9 @@ match in VICE, the cyan keeper (0) at the bottom.
     tests/keeperhands.py [case ...]
 
 back     a cyan player passes back to his keeper in the box: no hold, the
-         keeper kicks it away (last_pl 0, the ball going up the pitch)
+         keeper kicks it away (last_pl 0, the ball going up the pitch) -
+         and stays in his box the 40 pictures after (the pass's receiver,
+         he ran after it as the team's runner, 225 pixels out: soak.py)
 shot     a yellow shot rolling at him in his box: he holds it; ARMS_T on
          he stands, the ball at his chest (pose none, lift HOLD_TOP);
          screenshots keeper-up.png, keeper-chest.png
@@ -28,6 +30,10 @@ slider   one of the yellow team, neither its joystick's player nor its
          slowed as any tackle, up again, out of the box, and the keeper
          kicks it out (Luca: such a one slid on 1000 pixels, off the
          pitch to y 1675, and the keeper's ball waited for him for ever)
+throw    a cyan throw-in, untouched, rolling into the top goal, the
+         yellow keeper far off it: no goal - he holds it, wherever he is
+         (Luca saw the computer throw one into the corner of the goal)
+touched  the same, but touched by another since (thrower $FF): a goal
 again    he holds it, taps fire - out of his hands: not marked as a set
          piece's taker (off_pl $FE), so his next touch is no double touch
          (it was, a free kick at his box: Luca's penalty out of nowhere)
@@ -77,8 +83,12 @@ def back(lab):
                 sp = s.get16('o_spl', 'o_sph', BALL)
                 ty = s.get16('o_tyl', 'o_tyh', BALL)
                 by = s.where(BALL)[1]
-                return ty < by and sp > 1000 and not held(s), \
-                    'kicked away: speed %d, to y %d from %d' % (sp, ty, by)
+                top = 9999
+                for _ in range(40):
+                    s.picture()
+                    top = min(top, s.where(0)[1])
+                return ty < by and sp > 1000 and not held(s) and top >= BOX_B, \
+                    'kicked away: speed %d, to y %d from %d; he up to y %d' % (sp, ty, by, top)
         return False, 'the keeper never got to it'
     finally:
         s.stop()
@@ -319,9 +329,32 @@ def again(lab):
         s.stop()
 
 
+def throw(lab, touched=False):
+    s = Scene(lab)
+    try:
+        s.obj(11, 120, 300)             # (the keeper far off the goal)
+        s.obj(BALL, 304, 90, ty=90 - 32 * 100, speed=1536)
+        s.put('last_team', 0, 0)
+        s.put('last_pl', 0, 4)
+        s.put('thrower', 0, 255 if touched else 4)
+        score = s.get('score', 0)
+        for k in range(30):
+            s.picture()
+            if s.get('goal') or held(s):
+                break
+        got = 'goal' if s.get('goal') else 'held by %d' % s.get('taker') if held(s) else 'neither'
+        text = '%s, the score %d to %d' % (got, score, s.get('score', 0))
+        if touched:
+            return s.get('goal') == 1 and s.get('score', 0) == score + 1, text
+        return held(s) and s.get('taker') == 11 and s.get('score', 0) == score, text
+    finally:
+        s.stop()
+
+
 CASES = {'back': back, 'shot': shot, 'outside': outside, 'loose': loose,
          'clear': clear, 'clear-top': lambda lab: clear(lab, True),
-         'slider': slider, 'again': again}
+         'slider': slider, 'again': again, 'throw': throw,
+         'touched': lambda lab: throw(lab, True)}
 
 
 def main():

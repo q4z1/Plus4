@@ -24,6 +24,7 @@ stuck    a set piece waiting longer than STUCK pictures for the computer
 The exit code counts the things seen (at most 255).
 """
 import os
+import collections
 import random
 import sys
 
@@ -93,6 +94,8 @@ def main():
         last = None
         hang = 0
         was_live = False
+        hist = collections.deque(maxlen=60)  # (a keeper seen out: how he got there)
+        told = set()
         gone = set()
         pieces = last_kick = waited = 0
         for pic in range(n):
@@ -127,6 +130,14 @@ def main():
                 line = LINE[team ^ flip ^ 1]
                 if abs(pos[k][1] - line) > KEEPER_OUT:
                     tell('keeper', '%d at %s, his line y %d' % (k, pos[k], line))
+                    if k not in told:
+                        told.add(k)
+                        print('        the pictures before (live dead kick kind taker ctrl ctrl_b '
+                              'his place, the ball\'s):')
+                        for h in hist:
+                            print('        %5d %d %3d %d %d %3d %3d %3d %s %s'
+                                  % (h[0], h[1], h[2], h[3], h[4], h[5], h[6], h[7],
+                                     h[8][k], h[8][BALL]))
                     print('        %s' % state(lab, a0, raw, k))
                     print('        ctrl %d/%d, kick_pl %d, last_pl %d, half %d, flip %d, the ball at %s'
                           % (m('ctrl'), m('ctrl_b'), m('kick_pl'), m('last_pl'), m('half'), flip,
@@ -168,6 +179,8 @@ def main():
             pieces += bool(kick) and not last_kick
             last, last_z, last_dz, was_live, last_kick = pos, z, dz, live, kick
             last_raw = raw
+            hist.append((pic, live, dead, kick, m('rs_kind'), m('taker'), m('ctrl'), m('ctrl_b'),
+                         pos))
             if seen > 200:
                 break
         print('%d pictures, %d set pieces, the score %d-%d'

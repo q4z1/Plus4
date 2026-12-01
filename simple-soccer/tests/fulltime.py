@@ -24,6 +24,9 @@ full     the same at 90: full time only once the ball is in the middle
          fire (voice 1 never quiet 150 pictures after all are gone - Luca);
          screenshots fulltime-stand.png, fulltime-benches.png, fulltime-tunnel.png
          (half of them gone), fulltime.png
+goal     a goal at the top, a minute 100 frames: the clock stands from
+         the goal till the kick-off is taken (Luca: the score and the
+         minute shown while the scorer cheers, and the minute went on)
 foul     a foul in the middle at 90 minutes, the computer's free kick: no
          full time while the ball is dead nor while the kick waits - it
          is taken and played out, then the whistle, the reason gone (Luca:
@@ -182,7 +185,35 @@ def foul(lab):
         s.stop()
 
 
-CASES = {'half': half, 'full': full, 'foul': foul}
+def goal(lab):
+    s = Scene(lab)
+    try:
+        s.put('min_frames', 0, 100)
+        s.put('game_min', 0, 20)
+        s.put('min_t', 0, 0)
+        s.obj(11, 120, 300)             # (the keeper out of the way)
+        s.obj(BALL, 304, 90, ty=90 - 32 * 100, speed=1536)
+        s.put('last_team', 0, 0)
+        s.put('last_pl', 0, 9)
+        for k in range(30):
+            s.picture()
+            if s.get('goal'):
+                break
+        else:
+            return False, 'no goal'
+        at = (s.get('game_min'), s.get('min_t'))
+        for k in range(300):
+            s.picture()
+            if s.get('kickoff'):
+                now = (s.get('game_min'), s.get('min_t'))
+                return now == at, 'minute %d + %d frames at the goal, %d + %d at the kick-off (%d pictures)' % (
+                    at + now + (k,))
+        return False, 'no kick-off'
+    finally:
+        s.stop()
+
+
+CASES = {'half': half, 'full': full, 'goal': goal, 'foul': foul}
 
 
 def main():

@@ -25,6 +25,10 @@ miss      tapped so as the ball goes over him (36 high): he dives or
           jumps - a try missed, seen - and does not head it
 tryup     as try, the ball 22 high, the stick pushed up with the tap: he
           dives up, the stick's way, and heads it
+tryhigh   as try, the ball held 29 high (the test sets it each frame), the stick let go: he
+          jumps and heads it - a jump where he stands reaches higher
+          (JUMP_HI 30) than a dive (HEAD_HI 26; Luca)
+tryuphi   the same with the stick up: he dives under it - no header
 across    a ball flying across 15 pixels in front of him, 14 high, from
           the left: fire tapped with the stick up-left as it is 50 pixels
           off - he dives to meet it and heads it (Luca, 30.11.: the way the
@@ -74,6 +78,8 @@ CASES = {
     'try': (9, 'fire', 18, 'up', HEAD_SPEED),
     'miss': (9, 'fire', 36, None, 0),
     'tryup': (9, 'up+fire', 22, 'up', HEAD_SPEED),
+    'tryhigh': (9, 'fire', 29, 'up', HEAD_SPEED),
+    'tryuphi': (9, 'up+fire', 29, None, 0),
     'across': (9, 'up+left+fire', 14, 'up', 0),
     'across30': (9, 'up+fire', 20, 'up', 0),
     'acrossno': (9, 'fire', 14, None, 0),
@@ -182,6 +188,7 @@ def run_try(v, name):
     s.obj(21, 150, 150, d=4)
     s.obj(7, 100, 650, d=0)
     s.obj(9, 304, 500, d=0)
+    flat = name in ('tryhigh', 'tryuphi')       # (held at its height: each frame)
     moves.flight(s, 304, 440, 304, 440 + 32 * 60, 1536, z, level(60))
     s.put('last_pl', 21)                # (the yellow team's ball)
     s.put('last_team', 1)
@@ -196,6 +203,11 @@ def run_try(v, name):
             tapped = f
         elif tapped is not None and f == tapped + 4:
             v.poke(lab['dbg_joy'], [0])
+        if flat and v.mem(lab['last_pl'], 1)[0] != 9:
+            v.poke(lab['o_zl'] + BALL, [z])     # (z.99, no rise: some
+            v.poke(lab['o_zf'] + BALL, [255])   # 0.07 less after the
+            v.poke(lab['o_dzl'] + BALL, [0])    # frame's gravity)
+            v.poke(lab['o_dzf'] + BALL, [0])
         v.cmd('x')
         jump = max(jump, v.mem(lab['o_zl'] + 9, 1)[0])
         dived = dived or v.mem(lab['o_slide'] + 9, 1)[0] != 0
@@ -204,9 +216,9 @@ def run_try(v, name):
         if v.mem(lab['last_pl'], 1)[0] == 9:
             if jump:
                 v.screenshot(os.path.join(WORK, 'header-%s.png' % name))
-            return name != 'miss' and (jump > 0 or dived), \
+            return CASES[name][3] is not None and (jump > 0 or dived), \
                 '9 headed it (his jump %d, dived %s, tapped at frame %s)' % (jump, dived, tapped)
-    return name == 'miss' and (jump > 0 or dived), 'no header, his jump %d, dived %s, the ball %s high by him' % (
+    return CASES[name][3] is None and (jump > 0 or dived), 'no header, his jump %d, dived %s, the ball %s high by him' % (
         jump, dived, zs)
 
 
@@ -264,7 +276,7 @@ def run(v, name):
         return run_across(v, name)
     if name in ('cpu', 'cpuown', 'cpukick'):
         return run_cpu(v, name)
-    if name in ('try', 'miss', 'tryup'):
+    if name.startswith('try') or name == 'miss':
         return run_try(v, name)
     who, stick, z, way, speed = CASES[name]
     fire = 'fire' in stick              # (fire pressed as the ball comes

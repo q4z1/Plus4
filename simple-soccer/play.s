@@ -178,11 +178,13 @@ DHEAD_DECEL = SC(36)            ; the first frames of it heads the ball 8 -
 DHEAD_T     = 16                ; 15 high on: a quarter faster than he goes,
 DHEAD_DZ    = SC($00A0)         ; rising 0.625
 HEAD_LO     = 13                ; a header (head): the ball this high and up
-HEAD_HI     = 26                ; to this, its distance squared at most
+JUMP_HI     = 30                ; to this, its distance squared at most
 HEAD_D2     = 100               ; HEAD_D2 from him; headed on at HEAD_SPEED,
 HEAD_SPEED  = 1536              ; rising as a diving header's; he jumps
 HEAD_T      = 16                ; HEAD_T frames, his arms up (o_zl, a
                                 ; player's: pose_of)
+HEAD_HI     = 26                ; a diving header's highest (Luca: the jump
+                                ; where he stands a little higher, JUMP_HI)
 DEAD_HALF   = 150               ; frames dead at half time and full time
 MID_T       = LINE_T + (LINE_B - LINE_T) / 4    ; the pitch's middle half:
 MID_B       = LINE_B - (LINE_B - LINE_T) / 4    ;   the whistle there (clock)
@@ -1005,7 +1007,7 @@ play_frame:
 :       lda o_zl + BALL
         cmp #HEAD_LO
         bcc @noyel
-        cmp #HEAD_HI + 1
+        cmp #JUMP_HI + 1
         bcs @noyel
 @yel:   jsr swap
         jsr take
@@ -2977,8 +2979,12 @@ pass:
 @got:   ldx mate
         bmi :+
         stx recv                ; he runs to meet it (help), the joystick
-        stx helper              ; to the nearest of the others (switch)
-        ldy me
+        txa                     ; to the nearest of the others (switch) -
+        beq @kp                 ; not a keeper: his own rules have him
+        cpx #11                 ; (k_get; as help's runner, a back-pass
+        beq @kp                 ; kicked away, he ran after it RECV_T
+        stx helper              ; frames, far out of his box - soak.py)
+@kp:    ldy me
         lda #RECV_T
         sta recv_t,y
         jsr off_mark
@@ -4455,7 +4461,15 @@ place_formation:
         sbc o_yh,x
         jsr slack
         bcc @keep
-@go:    lda z_px
+@go:    jsr set_p
+        jsr pace                ; as fast as his team goes there
+        lda #1
+        sta o_mov,x
+        sta o_new,x
+@keep:  rts
+
+; set_p: object X's destination z_px, z_py. Keeps X, Y.
+set_p:  lda z_px
         sta o_txl,x
         lda z_px + 1
         sta o_txh,x
@@ -4463,11 +4477,7 @@ place_formation:
         sta o_tyl,x
         lda z_py + 1
         sta o_tyh,x
-        jsr pace                ; as fast as his team goes there
-        lda #1
-        sta o_mov,x
-        sta o_new,x
-@keep:  rts
+        rts
 
 ; keep_off: player X's new place (z_px, z_py) out of the way of the
 ; other team's set piece, while it is dead or waits, where Sensible
@@ -4941,7 +4951,7 @@ take:
 
 ; head: a header, every frame (play_frame) for each team - neither
 ; original has any but the diving one (Luca missed them): the ball HEAD_LO
-; to HEAD_HI high within HEAD_D2 of the team's joystick's player with fire
+; to JUMP_HI high within HEAD_D2 of the team's joystick's player with fire
 ; pressed (not a keeper, not sliding, not jumping still, not the one who
 ; just kicked it): he jumps (HEAD_T) and heads it on, the way the stick
 ; points, let go on towards the goal his team attacks. Fire and the stick
@@ -4960,7 +4970,7 @@ head:
         lda o_zl + BALL
         cmp #HEAD_LO
         bcc @no
-        cmp #HEAD_HI + 1
+        cmp #JUMP_HI + 1
         bcs @no
         ldy me
         lda lock_t,y
@@ -5409,7 +5419,15 @@ rules:
         lda o_zl,x
         cmp #BAR_Z
         bcs @wide
-        lda score,y             ; a goal (99 at most: the HUD's two
+        lda last_pl             ; (a throw-in, untouched since: no goal -
+        cmp thrower             ; the keeper holds it, wherever he is;
+        bne :+                  ; Luca saw the computer throw one into
+        ldx #11                 ; the corner of the goal)
+        dey
+        bne @hold
+        ldx #0
+@hold:  jmp hold
+:       lda score,y             ; a goal (99 at most: the HUD's two
         cmp #99                 ; figures)
         bcs :+
         adc #1
@@ -5578,13 +5596,7 @@ restart:
         sta r_t                ; (the team's last)
         jsr nearest
 @have:  stx taker
-        lda #<304               ; facing the middle of the pitch
-        sec
-        sbc o_xl + BALL
-        sta z_ax
-        lda #>304
-        sbc o_xh + BALL
-        sta z_ax + 1
+        jsr mid_dx              ; facing the middle of the pitch
         ldy #0                  ; (a free kick, a penalty: facing the goal
         lda rs_kind             ; it is for)
         cmp #R_FREE
@@ -6627,14 +6639,7 @@ keeper:
         lda z_py + 1
         cmp o_tyh,x
         beq @same
-:       lda z_px
-        sta o_txl,x
-        lda z_px + 1
-        sta o_txh,x
-        lda z_py
-        sta o_tyl,x
-        lda z_py + 1
-        sta o_tyh,x
+:       jsr set_p
         lda z_ks
         sta o_spl,x
         lda z_ks + 1
@@ -8226,7 +8231,8 @@ cam_way:
 ; ---- the match's time ---------------------------------------------------
 
 ; clock: a frame of the match's time (not while a set piece waits, nor
-; after full time): at 45 minutes half time, the yellow team to kick
+; while a goal is cheered - Luca: the time shown with the score went on a
+; minute meanwhile - nor after full time): at 45 minutes half time, the yellow team to kick
 ; off, at 90 full time - each once the ball is in the middle half of the
 ; pitch (MID_T - MID_B), the action at a goal played out; and hud, the score and minute shown, while the
 ; ball is dead or a set piece waits (Luca: at every stop - it was the
@@ -8238,6 +8244,7 @@ clock:
         sta hud
         lda kickoff
         ora full
+        ora goal
         ora train               ; (training: no time)
         bne @done
         lda game_min            ; (the half's last minute: no more - 90
@@ -9116,10 +9123,8 @@ near45:
 @yes:   clc
         rts
 
-; goal_way: br_g = the way from the ball to the goal it attacks (as
-; the way a player faces, * 32), d6 the distance squared / 16 (from the
-; quarter distances: under 256 either way). Keeps X.
-goal_way:
+; mid_dx: z_ax = the middle of the pitch's x less the ball's. Keeps X, Y.
+mid_dx:
         lda #<304
         sec
         sbc o_xl + BALL
@@ -9127,6 +9132,13 @@ goal_way:
         lda #>304
         sbc o_xh + BALL
         sta z_ax + 1
+        rts
+
+; goal_way: br_g = the way from the ball to the goal it attacks (as
+; the way a player faces, * 32), d6 the distance squared / 16 (from the
+; quarter distances: under 256 either way). Keeps X.
+goal_way:
+        jsr mid_dx
         lda me                  ; (the goal: the top one, 49, the cyan
         eor flip                ; team's before the sides change; else
         beq :+                  ; 689)

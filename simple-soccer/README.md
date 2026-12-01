@@ -605,8 +605,10 @@ too hurried to see the card: without it Luca took the offside calls for fouls
 made up. `tests/offside.py` and `tests/dbltouch.py` check it is shown,
 and leave screenshots (`why-*.png`).
 
-A ball 13 to 26 high within 10 pixels of your joystick's player, fire
-pressed, is headed on - neither original has such a header, Luca missed
+A ball 13 to 30 high within 10 pixels of your joystick's player, fire
+pressed, is headed on (a jump where he stands reaches a little higher
+than a diving header's 26, Luca suggested; `tests/header.py tryhigh,
+tryuphi`) - neither original has such a header, Luca missed
 it: he jumps - a picture of his own, upright, his legs drawn up, three
 lines higher, his shadow on the ground under him (the arms up were a
 keeper's, said Luca; Luca had never seen a header's jump) - for 16 frames, and heads it at 1536, rising
@@ -948,7 +950,9 @@ a goal: the clock stops at 45 and 90 and the referee waits till the ball
 is in the middle half of the pitch, so an attack is played out (Luca's
 vote) - and not while the ball is dead: a foul at 90 minutes is taken
 and played out (it whistled for full time at once, FOUL still shown,
-Luca saw). While the ball is dead or a set piece
+Luca saw). The clock stands while a set piece waits, and from a goal
+till the kick-off is taken: the minute shown with the score went on
+while the scorer cheered, Luca saw (`tests/fulltime.py goal`). While the ball is dead or a set piece
 waits, the score and the minute show at the top left of the view, at
 its right while a whistle's reason is written (they were shown before
 kick-offs only; Luca wanted them at every stop) - and from 45 or 90
@@ -1021,6 +1025,14 @@ of the other team beside him in his box (one theirs to run with the
 joystick) - none of them jumps (12 pixels a picture at most), they run
 out, and fire pressed meanwhile does not kick it out till they are out
 (screenshot `keeper-clear.png`).
+
+A pass to him makes him the pass's receiver, but never his team's
+runner: as that, a back-pass he had kicked away he ran after for 100
+frames, far out of his box (`tests/soak.py` saw him 225 pixels out;
+`tests/keeperhands.py back` checks he stays in it). And a throw-in
+going into the goal untouched by anyone since is no goal: the keeper
+holds it, wherever he is - Luca saw the computer throw one into the
+corner of the goal (`tests/keeperhands.py throw`, `touched`).
 
 At a penalty he does as Sensible Soccer's keeper does (its c109ce): he
 waits on his line till the ball is 12 pixels from it - one time in four
