@@ -88,6 +88,10 @@ MISS_SP     = $0300             ;   so fast at least (near_miss)
 SAVE_SP     = $0400             ; a save: the ball so fast at least (a
                                 ;   shot, 1792 on, 16 slower each frame)
 BAR_Z       = 17                ; under the bar
+WOOD_W      = 6                 ; the woodwork (woodwork): a post this wide
+WOOD_Z      = 4                 ;   just outside the goal's mouth, the bar
+                                ;   this high over BAR_Z (Sensible
+                                ;   Soccer's c09c2e: 6 and 4, 16 - 19)
 NET_T       = 12                ; the net this far behind the line: at the
 NET_B       = 5                 ; top, at the bottom (as the goals are drawn:
                                 ; the bottom one's net is shallower)
@@ -3601,7 +3605,8 @@ ball_move:
         bcs @walls
         lda #0
         sta o_dzf,x
-@walls: ; past the walls round the pitch: back, half the speed, the
+@walls: jsr woodwork
+        ; past the walls round the pitch: back, half the speed, the
         ; destination mirrored about it
         lda o_xl,x
         cmp #<19
@@ -3653,10 +3658,91 @@ ball_move:
         jsr ball_back
 @done:  rts
 
+; woodwork: a ball in play over a goal line on a post (WOOD_W outside
+; the mouth, under the bar) or on the bar (WOOD_Z over BAR_Z, the posts'
+; width too) comes back as Sensible Soccer's (c09c8a, c09cb4: its way
+; back, the destination mirrored about where it was, (0-31) * 16 - 256
+; across, a quarter of its speed lost) - back where it was before this
+; frame, so that the rules never see it out. The thump and the crowd's
+; "oh" (a save's). Keeps X (the ball).
+woodwork:
+        lda dead_t              ; (in play only: the rules' too)
+        ora kickoff
+        beq :+
+@no:    rts
+:       lda o_yl,x
+        cmp #<LINE_T
+        lda o_yh,x
+        sbc #>LINE_T
+        bcc :+
+        lda #<LINE_B
+        cmp o_yl,x
+        lda #>LINE_B
+        sbc o_yh,x
+        bcs @no
+:       lda o_xl,x
+        cmp #<(POST_L - WOOD_W)
+        lda o_xh,x
+        sbc #>(POST_L - WOOD_W)
+        bcc @no
+        lda #<(POST_R + WOOD_W)
+        cmp o_xl,x
+        lda #>(POST_R + WOOD_W)
+        sbc o_xh,x
+        bcc @no
+        lda o_zl,x
+        cmp #BAR_Z + WOOD_Z
+        bcs @no                 ; (over it)
+        cmp #BAR_Z
+        bcs @wood               ; the bar
+        lda o_xl,x
+        cmp #<POST_L
+        lda o_xh,x
+        sbc #>POST_L
+        bcc @wood               ; the left post
+        lda #<POST_R
+        cmp o_xl,x
+        lda #>POST_R
+        sbc o_xh,x
+        bcs @no                 ; (in: a goal)
+@wood:  lda old_y + 1           ; dest y = 2 y - dest y
+        asl a
+        sta tmp
+        lda old_y + 2
+        rol a
+        sta tmp + 1
+        lda tmp
+        sec
+        sbc o_tyl,x
+        sta o_tyl,x
+        lda tmp + 1
+        sbc o_tyh,x
+        sta o_tyh,x
+        jsr rnd                 ; dest x + (0-31) * 16 - 256
+        and #$1F
+        ldy #$FF
+        asl a
+        asl a
+        asl a
+        asl a
+        bcc :+
+        iny
+:       clc
+        adc o_txl,x
+        sta o_txl,x
+        tya
+        adc o_txh,x
+        sta o_txh,x
+        ldy #2                  ; speed - speed / 4
+        jsr sp_cut
+        jsr ball_put
+        jmp sfx_save
+
 ; ball_back: the ball back where it was, at half the speed
 ball_back:
         lsr o_sph,x
         ror o_spl,x
+ball_put:
         lda old_x
         sta o_xf,x
         lda old_x + 1

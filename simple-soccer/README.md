@@ -357,7 +357,16 @@ goal line, between the posts (the ball's middle on them at most, as
 they are drawn - the left one let a ball 6 pixels past it in, said
 Luca) and under the bar, it is a goal and the
 other team kicks off; else a goal kick or a corner, by who touched it
-last. The ball is dead for a moment first - it rolls on, the net holds it
+last. The posts and the bar are there too, as in Sensible Soccer (its
+ball's frame, c09c2e; Luca asked for them, 01.12.): a ball over the line
+on a post - the six pixels just outside the mouth, 263-268 and 341-346,
+under the bar - or on the bar - 17 to 20 high, over the posts as well -
+comes back: back where it was a frame before, its way mirrored, 256
+pixels to one side to 240 to the other on its 1000 (at random, in
+sixteens), a quarter of its speed lost, with a thump and the crowd's
+"oh" (`woodwork`; `tests/woodwork.py` puts the ball on each post, the
+bar, just past and just over them, at both goals). After a goal or out,
+the ball is dead for a moment first - it rolls on, the net holds it
 after a goal - then it is put down with the taker behind it. Meanwhile
 both teams go to their places for it, as Sensible Soccer has them for
 each kind of set piece and each shirt, the team taking it and the other:
