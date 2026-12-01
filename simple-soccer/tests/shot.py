@@ -20,6 +20,26 @@ WORK = os.path.expanduser('~/.cache/simple-soccer/test')
 BITS = {'up': 1, 'down': 2, 'left': 4, 'right': 8, 'fire': 16}
 
 
+def tempo():
+    """the build's TEMPO (game.inc: the play at TEMPO/8 of Sensible
+    Soccer's pace), as mkdata.py wrote it at sin_tab"""
+    for line in open(os.path.join(HERE, 'build', 'gen', 'data.s')):
+        if line.startswith('sin_tab:'):
+            return int(line.split('*')[1].split('/')[0])
+    raise ValueError('no sin_tab in build/gen/data.s')
+
+
+def sc(v):
+    """a step, a rise or a slowing at the build's TEMPO (play.s SC)"""
+    return (v * tempo() * 2 + 8) // 16
+
+
+def gravity():
+    """the ball's fall a frame in 1/256 pixels (play.s GRAVITY)"""
+    t = tempo()
+    return (18 * t * t + 32) // 64
+
+
 def labels():
     out = {}
     for line in open(os.path.join(HERE, 'build', 'simple-soccer.lbl')):

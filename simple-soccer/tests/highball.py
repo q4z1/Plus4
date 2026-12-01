@@ -16,7 +16,7 @@ wide      coming down at the side of the box, far from him: he stays
 
 Each frame while the ball is 20 high or more (so his other rules, for a
 low ball, keep out of it) where it will come down is worked out here as
-the keeper works it out (the ball's steps on, gravity $12 a frame, no
+the keeper works it out (the ball's steps on, gravity a frame (play.s GRAVITY), no
 slowing in the air), and his place looked at. A line each: where it was
 to come down, whether he went there, OK or WRONG; the exit code counts
 the wrong ones.
@@ -26,7 +26,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from vice import Vice  # noqa: E402
-from shot import PRG, WORK, labels  # noqa: E402
+from shot import PRG, WORK, labels, gravity  # noqa: E402
 import moves  # noqa: E402
 
 lab = labels()
@@ -65,7 +65,7 @@ def landing(v):
     n = 0
     while True:
         n += 1
-        dz -= 0x12
+        dz -= gravity()
         z += dz
         if z < h * 256:
             break

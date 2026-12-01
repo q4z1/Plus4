@@ -184,6 +184,27 @@ play itself: choosing passes the other side's team by.
 
 ## How it plays
 
+It plays at 7/8 of Sensible Soccer's pace (`TEMPO` in `game.inc`, since
+01.12.): every step a player or the ball takes is an eighth shorter -
+`tools/mkdata.py` makes `sin_tab`, by which `aim` makes a speed a step, so
+much smaller - and the ball's friction, every rise and the slowing of a
+dive or a slide with it, gravity by (7/8)², so that a kick goes as far and
+as high as ever, only slower. Not the match's time stretched (a picture
+would show 3, 2, 3 frames' steps: a stutter); the clock and every time
+counted in frames are as they were. Luca found the full pace too hectic
+at an event (29.11.); at 7/8 it was "another game" to him, more readable,
+with headed passes and the computer heading at goal. `TEMPO=8
+simple-soccer/build.sh` builds the full pace, `TEMPO=6` three quarters.
+The tests that work out a flight themselves take gravity and the pace
+from the build (`tests/shot.py` tempo, gravity, sc). At 7/8 a thrown
+pass's rise is under 1 (its high byte 0), and `at_throw` loaded it last:
+its Z said no throw-in - the pass left his head with no rise, and a long
+throw from the ground with the aftertouch on, which made it a shot of
+2560 on its fifth frame (the computer's throw-in into the goal Luca saw);
+`tests/power.py throw` checks it. The computer's taker finds a free
+team-mate at once more often at 7/8 (the markers come slower), so he
+throws long less often: `tests/throwin.py` saw none in 128 there.
+
 The match runs on Sensible Soccer's pitch and in its units, 50 times a
 second, as Sensible Soccer moves things: a player or the ball always
 heads for a point at a speed, the ball rolls and flies with its friction,

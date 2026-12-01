@@ -1156,7 +1156,7 @@ def main():
                            for big in range(16, 32) for small in range(32)))
         # (TEMPO, game.inc: the play at TEMPO/8 of its pace - every step
         # that much shorter, by the table play.s aim makes them with)
-        tempo = int(os.environ.get('TEMPO', '8'))
+        tempo = int(os.environ.get('TEMPO', '7'))
         out.write('sin_tab:                ; * %d / 8 (TEMPO)\n' % tempo)
         hexrows(out, bytes((int(round(32767 * tempo / 8 * math.sin(2 * math.pi * i / 256))) >> 8)
                            & 255 for i in range(256)))

@@ -42,13 +42,14 @@ VIS_H       = 23                ; - but the picture ends 16 lines early
 PACE        = 3
 .endif
 
-; the play's pace, in eighths of Sensible Soccer's: 8 as it is, 7 an
-; eighth slower, 6 a quarter (build.sh: TEMPO=7) - play.s scales every
+; the play's pace, in eighths of Sensible Soccer's: 7, an eighth slower
+; (Luca, 01.12.: "another game", more readable); 8 as Sensible Soccer's,
+; 6 a quarter slower (build.sh: TEMPO=8) - play.s scales every
 ; step (mkdata.py's sin_tab), the ball's friction, rise and gravity with
 ; it, so that it goes as far and as high as before, only slower (Luca's
 ; event, 29.11.: "too hectic")
 .ifndef TEMPO
-TEMPO       = 8
+TEMPO       = 7
 .endif
 .assert TEMPO >= 6 && TEMPO <= 8, error, "TEMPO: 8, 7 or 6"
 

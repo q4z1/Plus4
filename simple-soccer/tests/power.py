@@ -37,7 +37,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from keep import Scene, BALL  # noqa: E402
-from shot import BITS, labels  # noqa: E402
+from shot import BITS, labels, sc  # noqa: E402
 import moves  # noqa: E402
 
 TOL = 72                        # (two steps either way, and the first frame)
@@ -68,7 +68,7 @@ def follow(s, p, frames, joy, back=0):
         elif s.get('last_pl') != p:
             break
         else:
-            slow += 10 if z else 16
+            slow += sc(10) if z else sc(16)    # (play.s FRIC_AIR, FRIC_GND)
         top = max(top, z)
         speed = max(speed, sp + slow)
     return gone, speed, top

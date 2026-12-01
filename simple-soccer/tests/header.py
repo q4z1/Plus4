@@ -58,7 +58,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from vice import Vice  # noqa: E402
-from shot import PRG, WORK, BITS, labels  # noqa: E402
+from shot import PRG, WORK, BITS, labels, tempo, gravity  # noqa: E402
 import moves  # noqa: E402
 
 lab = labels()
@@ -99,11 +99,12 @@ def bits(s):
 
 def level(dist):
     """a flight's rise (8.8) that has it as high as it started dist pixels
-    on, at 1536 some 3 a frame: n frames of gravity's $12 take 9 n (n + 1)
-    off n steps - the ball flies at head height, as it went with no step
-    (0 held it at one height, Luca's height-locked ball: play.s ball_move)"""
-    n = round(dist / 3)
-    return 9 * (n + 1)
+    on, at 1536 some 3 a frame (TEMPO/8 of it): n frames of gravity g take
+    g n (n + 1) / 2 off n steps - the ball flies at head height, as it went
+    with no step (0 held it at one height, Luca's height-locked ball:
+    play.s ball_move)"""
+    n = round(dist / (3 * tempo() / 8))
+    return round(gravity() * (n + 1) / 2)
 
 
 def word(v, lo, hi, i):

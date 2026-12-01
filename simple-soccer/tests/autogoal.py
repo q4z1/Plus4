@@ -19,7 +19,7 @@ import sys
 import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from shot import PRG, WORK, BITS, labels, held_from_start  # noqa: E402
+from shot import PRG, WORK, BITS, labels, held_from_start, gravity, tempo  # noqa: E402
 
 lab = labels()
 N = 23                          # objects: 22 players, the ball
@@ -39,16 +39,16 @@ SHOT_FRAMES = 27
 # fire held already as a high ball comes near, the stick at the goal
 HEAD_Z, HEAD_NEAR = (9, 30), 24
 # a cross to be headed (Pilot.heads): the ball's flight foreseen from two
-# looks (its way) and its step up (gravity $12/256 a frame) - he runs to
+# looks (its way) and its step up (play.s GRAVITY/256 a frame) - he runs to
 # where it comes down to head height (HEAD_AT) first that he can reach at
 # RUN_PX a frame, and presses fire FIRE_T frames before it is there: he
 # jumps for it (can_try: within DHEAD_D2) and heads it as
 # it comes (head: within 10, 13 - 26 high, in his HEAD_T frames up)
 HEAD_AT = (14, 24)
-RUN_PX = 1.8
+RUN_PX = 1.8 * tempo() / 8   # (the build's TEMPO: TEMPO/8 of it)
 FIRE_T = 9
 HEAD_R = 7                      # within this of its way: headed (head: 10)
-GRAVITY = 0x12 / 256
+GRAVITY = gravity() / 256    # (play.s GRAVITY: the build's TEMPO)
 NAMES = ['up', 'up+right', 'right', 'down+right', 'down', 'down+left', 'left', 'up+left']
 
 

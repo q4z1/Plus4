@@ -3295,8 +3295,8 @@ at_throw:
         lda rs_kind
         cmp #R_THROW
         bne @no
-        lda #12
-        ldy #>SC($0100)         ; (its rise: 1, kicked)
+        ldy #>SC($0100)         ; (its rise: 1, kicked - 0 at TEMPO 7,
+        lda #12                 ; so A's last: Z clear for the callers)
         rts
 @no:    lda #0
         rts
