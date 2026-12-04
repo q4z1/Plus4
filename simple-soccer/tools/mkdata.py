@@ -761,8 +761,9 @@ POSES = [('SLIDE_A', 0x4E), ('SLIDE_B', 0x52), ('DIVE_A', 0x64), ('DIVE_B', 0x65
          ('JUMP', 0x66)]
 THROWS = {0x60, 0x61, 0x62, 0x63}
 # the poses with a shadow below them, as the running ones (the others
-# lie on the ground or are our own, in the air)
-SHADOWED = {0x5A, 0x66}
+# lie on the ground); the dives' our own, apart on the ground below the
+# body - Luca 03.12.: to see he is in the air, as the ball's shadow shows
+SHADOWED = {0x5A, 0x64, 0x65, 0x66}
 # Then the figures of the score and the minute shown while the ball is
 # dead: digits 3 x 7 multicolour pixels, and a dash, drawn like players
 DIGITS = {

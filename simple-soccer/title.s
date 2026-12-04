@@ -258,7 +258,14 @@ title_on:
         jsr draw_names
         jsr show_rows
         jsr show_values
-        jsr look                ; (the teams as the mode has them)
+        lda t_hook1             ; (cup.s's winner's page to come: both
+        cmp #$4C                ; teams, whatever the mode - k_init made a
+        bne :+                  ; match its CONTINUE, one being saved, and
+        lda t_train             ; that shows none: the page had neither
+        sta t_wtr               ; flags nor names, Luca 03.12.; the mode
+        lda #MODE_MATCH         ; back once the page is gone)
+        sta t_train
+:       jsr look                ; (the teams as the mode has them)
         jsr t_hook1             ; (cup.s: the winner's page over it)
         ; the TED: multicolour text, 40 columns, 25 rows, the title's
         ; matrix and characters
@@ -325,7 +332,14 @@ title_on:
         jsr t_hook2             ; (cup.s: the winner's page, its stick -
         bcc :+                  ; C set: nothing for the title)
         jmp @next
-:       jsr look                ; (the teams as the mode has them)
+:       ldx t_wtr               ; (the winner's page gone: the mode as
+        bmi :+                  ; k_init made it - unless it is the
+        lda t_train             ; league's now, cup.s t_league)
+        bne :+
+        stx t_train
+:       lda #$FF
+        sta t_wtr
+        jsr look                ; (the teams as the mode has them)
         jsr home_stick
         lda t_was               ; let go of: held before, not now
         eor #$FF
@@ -619,6 +633,7 @@ t_player:   .byte "PLAYER 1"
 t_hook1:
         rts
         .byte 0, 0
+t_wtr:  .byte $FF               ; (the mode the winner's page put aside)
 t_hook2:
         clc
         rts

@@ -17,6 +17,9 @@ hangs    the ball in the air, its height and step the same for HANG
 out      the ball outside the walls round the pitch
 gone     a set piece waiting, a joystick's player out of the picture
 behind   a keeper's ball held behind the goal line (kicked, it is a goal)
+twice    a whistle for a double touch: the set piece before it, its
+         taker, and the pictures before (Luca 03.12.: a free kick on his
+         box's line after his keeper's goal kick)
 stuck    a set piece waiting longer than STUCK pictures for the computer
          (it takes its own within 150 frames, 50 pictures) or STUCK_ME
          for a joystick (the random plan presses fire often)
@@ -38,6 +41,7 @@ JUMP = 30
 KEEPER_OUT = 220
 HANG = 15
 STUCK = 80
+WHY_TWICE = 3                           # (play.s why)
 STUCK_ME = 400
 LINE = (49, 689)
 GROUND_X, GROUND_Y = 23, 58
@@ -97,7 +101,8 @@ def main():
         hist = collections.deque(maxlen=60)  # (a keeper seen out: how he got there)
         told = set()
         gone = set()
-        pieces = last_kick = waited = 0
+        pieces = last_kick = waited = last_dead = 0
+        piece = None                        # (the last set piece: kind, team, taker)
         for pic in range(n):
             if pic in pa:
                 v.poke(lab['dbg_joy'], [pa[pic]])
@@ -176,6 +181,18 @@ def main():
             else:
                 gone = set()
                 waited = 0
+            if kick:
+                piece = (KINDS[m('rs_kind')], m('rs_team'), m('taker'))
+            if dead and not last_dead and m('why') == WHY_TWICE:
+                tell('twice', 'after %s for %s taken by %s; ctrl %d/%d, last_pl %d, the ball at %s'
+                     % (piece + (m('ctrl'), m('ctrl_b'), m('last_pl'), pos[BALL])))
+                print('        the pictures before (live dead kick kind taker ctrl ctrl_b '
+                      'last_pl\'s place, the ball\'s):')
+                for h in list(hist)[-25:]:
+                    print('        %5d %d %3d %d %d %3d %3d %3d %s %s'
+                          % (h[0], h[1], h[2], h[3], h[4], h[5], h[6], h[7],
+                             h[8][m('last_pl')], h[8][BALL]))
+            last_dead = dead
             pieces += bool(kick) and not last_kick
             last, last_z, last_dz, was_live, last_kick = pos, z, dz, live, kick
             last_raw = raw

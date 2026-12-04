@@ -41,6 +41,12 @@ what:  back    a match to its full time, fire: the title again, the
                should not be seen (Luca 28.11.: a ghost line)
        walksave a match saved while the teams come on: taken up, its
                kick-off on the middle spot (Luca 28.11.: stuck at 0,0)
+       flags   a league before its last matchday, a match saved meanwhile
+               (MATCH is CONTINUE then, which shows no teams): the
+               league's end - its winner's page with both flags and names
+               (Luca 03.12.: text only); fire: LEAGUE, the player's team.
+               Then a match while one is saved: its winner's page both
+               teams, the title after it CONTINUE with none
        reset   the title's choices in RAM (LEAGUE, two teams, 7 minutes,
                two players), a soft reset, the disk loaded anew: the
                title the first time's again (Luca: the same team and
@@ -982,6 +988,73 @@ def reset(drive):
         v.stop()
 
 
+def flag_names(v, rows):
+    """the names on the rows given, and both flags' cells not blank (the
+    title's TCODE $EC00: FLAG_ROW 11, HOME_COL 5; the away one DROP 4
+    rows lower, AWAY_COL 29 - title.s)"""
+    t = title_text(v)
+    home = v.mem(0xEC00 + 11 * 40 + 5, 6)
+    away = v.mem(0xEC00 + 15 * 40 + 29, 6)
+    print('names', [t[r].strip() for r in rows], 'flag cells', home, away)
+    return all(t[r].strip() for r in rows) and any(c != 32 for c in home) \
+        and any(c != 32 for c in away)
+
+
+def flags(drive):
+    lg = [0, 1, 0, 0, 0, 0] + LG_TEAMS + [0x10] * 24 + [255] * 4
+    v = boot_with(lg, drive)
+    try:
+        v.poke(K_CH, [1, 0, 0, CAN, CRO, 2, 3])     # a match, saved
+        press(v)
+        wait(v, lambda: in_match(v), 'the match', 60)
+        v.run_for(1)
+        v.poke(lab['dbg_key'], [0x80])
+        wait(v, lambda: paused(v), 'the pause', 30)
+        v.poke(lab['dbg_key'], [0])
+        v.run_for(0.5)
+        press(v, DOWN)
+        press(v)                                # QUIT
+        v.run_for(0.5)
+        press(v, DOWN)
+        press(v)                                # YES
+        wait(v, lambda: at_title(v), 'the title after saving', 240)
+        v.run_for(1)
+        assert ram(v, L_BLOCK + 42, 1) == [1], 'not saved'
+        v.poke(K_CH, [0, 0, 3, GER, BRA, 0, 0])     # LEAGUE, CONTINUE
+        press(v)
+        wait(v, lambda: on_page(v), 'the page', 180)
+        v.run_for(2)
+        ch, lines = play(v, [3, 0], 'flags-over')
+        assert 'WON BY' in lines[20], 'not over'
+        press(v)
+        wait(v, lambda: at_title(v), 'the winner\'s page', 180)
+        v.run_for(1)
+        v.screenshot(os.path.join(CACHE, 'league-flags.png'))
+        assert flag_names(v, (12, 17)), 'the league\'s winner\'s page without its teams'
+        press(v)
+        v.run_for(1)
+        t = title_text(v)
+        print('\n'.join(l for l in t if l))
+        assert ram(v, K_CH + 2, 1) == [2] and 'GERMANY' in '\n'.join(t), 'not LEAGUE after it'
+        v.poke(K_CH, [1, 0, 0, CAN, CRO, 2, 3])     # a match, one saved
+        press(v)
+        full_time(v, [2, 1])
+        press(v)
+        wait(v, lambda: at_title(v), 'the winner\'s page', 180)
+        v.run_for(1)
+        v.screenshot(os.path.join(CACHE, 'league-flags-match.png'))
+        assert flag_names(v, (12, 17)), 'the match\'s winner\'s page without its teams'
+        press(v)
+        v.run_for(1)
+        t = title_text(v)
+        print('\n'.join(l for l in t if l))
+        assert ram(v, K_CH + 2, 1) == [4] and 'CROATIA' not in '\n'.join(t), \
+            'not CONTINUE with no teams after it'
+        print('flags: both winner\'s pages with their teams')
+    finally:
+        v.stop()
+
+
 def main():
     drive = sys.argv[1] if len(sys.argv) > 1 else '1541'
     what = sys.argv[2] if len(sys.argv) > 2 else 'all'
@@ -1013,6 +1086,8 @@ def main():
         ghost(drive)
     if what in ('walksave', 'all'):
         walksave(drive)
+    if what in ('flags', 'all'):
+        flags(drive)
     print('ok')
 
 

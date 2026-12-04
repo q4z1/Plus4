@@ -35,7 +35,7 @@
         .import img_ox, img_oy, img_lo, img_hi, pix_lo, pix_hi, keep_tab
         .import crow_of, cmap_lo, cmap_hi, goal
         .import la_codes, la_step, la_norm, la_up
-        .import snd_init, snd_tick
+        .import snd_init, snd_tick, border
 
 POOL        = 112               ; first code for figures
 EVICT_AT    = 86                ; a cache this full gives codes back (evict)
@@ -201,6 +201,11 @@ eng_init:
         sta TED_IRQEN
         lda TED_IRQ
         sta TED_IRQ
+        jsr border              ; (below the picture: the blank acts at the
+                                ; next frame's start, the colours at once -
+                                ; mid-picture the title's lower part showed
+                                ; on the grass's colour, the border black:
+                                ; Luca 03.12., a flash at each kick-off)
         lda TED_SCROLLY         ; blank till the first picture is swapped in
         and #$EF
         sta TED_SCROLLY
@@ -215,9 +220,10 @@ eng_init:
         sta TED_BG
         lda #COL_SKIN
         sta TED_COL1
-        lda #COL_BLACK
-        sta TED_COL2
-        sta TED_BORDER
+        lda #COL_BLACK          ; (the border black with the first picture:
+        sta TED_COL2            ; eng_irq - till then the page's, not a
+                                ; black frame between the loading screen
+                                ; and a saved match's pause page, Luca)
         ; the colour matrices white multicolour, the caches empty with
         ; the grass in code 0
         ldx #0
@@ -370,6 +376,8 @@ irq:    pha
         lda ctrl2
         ora b_fx,x
         sta TED_CTRL2
+        lda #COL_BLACK
+        sta TED_BORDER
         lda #$10                ; on, text, 24 rows
         ora b_fy,x
         sta TED_SCROLLY

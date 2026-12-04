@@ -5286,7 +5286,11 @@ switch:
 ; to, nor the joystick's. But a joystick's team's taker only the runner's
 ; (helper): the joystick goes to him after KICKED_T as to anyone, and his
 ; touch is a double touch then - Luca ran after his free kick and could
-; not touch it, the foul never seen. The computer's never. Keeps X, Y.
+; not touch it, the foul never seen. The computer's never; nor the switch
+; to him while he is at the ball (near_ball), not the joystick's: his
+; place had taken him after it, the joystick came to him there and he
+; touched it at once - a free kick against, nothing done (Luca 03.12.,
+; soak.py's twice after a kick-off). Keeps X.
 kicker:
         cpx kick_pl
         bne @no
@@ -5299,12 +5303,13 @@ kicker:
         beq @yes
         jsr cpu_side
         bcs @yes
-:       lda me                  ; (the team's: Y kept)
-        bne :+
-        lda kick_t
-        jmp @t
-:       lda kick_t + 1
-@t:     cmp #KICKED_T
+        cpx ctrl
+        beq :+
+        jsr near_ball
+        bcs @yes
+:       ldy me
+        lda kick_t,y
+        cmp #KICKED_T
         bcs @no
 @yes:   sec
         rts

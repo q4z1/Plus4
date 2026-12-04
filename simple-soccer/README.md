@@ -624,7 +624,12 @@ for it. But a joystick's taker is everyone's again a second after his
 kick, as after any pass: the joystick goes to him if he is the nearest,
 and if the player then touches it, it is the whistle (Luca ran after his
 free kick in a two-player match and could never touch it again - the
-foul was never seen; `tests/dbltouch.py far`).
+foul was never seen; `tests/dbltouch.py far`). Not while he is at the
+ball, though: his place had taken a kick-off's taker up the pitch after
+his ball, the joystick came to him as the nearest once he was at it, and
+he touched it at once - a free kick against, the player having done
+nothing (Luca, 03.12.; `tests/soak.py` now says `twice` for each double
+touch whistled, the set piece and its taker).
 
 What the whistle went for - FOUL, OFFSIDE or DOUBLE TOUCH - is written
 at the top of the view, as the score is before a kick-off, until the
@@ -693,7 +698,9 @@ pixels (Sensible Soccer's 8 to 15 and 8: Luca wanted dives at head
 height, from further too), he heads it on - the way he dives, a step nearer the stick's, a
 quarter faster than he goes (some 2400) and rising (0.625). The yellow
 team makes no diving header, as Sensible Soccer's computer team does not
-(its brain never presses fire for it). There are no crosses
+(its brain never presses fire for it). The dive's picture - the keeper's
+too - has a shadow of its own, a line on the ground two lines below him,
+so he is seen in the air (Luca: as the ball's shadow shows it). There are no crosses
 as such, as in Sensible Soccer: a shot lifted with the aftertouch is
 one.
 
@@ -864,7 +871,9 @@ dying again and again, was one for a game with aliens, said Luca), and the view 
 middle of the picture (it stopped 16 pixels higher, said Luca) - and
 the score is shown in the middle of it (`tests/fulltime.py`). Then
 fire brings up the winner's page - the title's screen
-with both flags, FULL TIME and who won it (or A DRAW), the score where
+with both flags (whatever the title's mode: with a match saved it makes
+MATCH its CONTINUE, which shows no teams - the page had neither flags nor
+names, Luca at a league's end; the mode comes back with the page gone), FULL TIME and who won it (or A DRAW), the score where
 "VS" was, every line in the middle as the title's names (FULL TIME and
 the score stood half a cell right of them, Luca saw) - and fire again the title, with the choices as they were. Only from
 match to match: the disk loaded anew, after a reset too (the RAM kept),
@@ -922,7 +931,13 @@ teams: fire loads the match back, and the game, starting, takes it up
 where it stood instead of kicking off. One match is kept at a time.
 `tests/league.py savegame` saves one, takes it up and checks the score
 and the minute; and a league's match saved, taken up and played out
-counts in the league. While the match is saved and while it is loaded
+counts in the league. From the loading screen to the pause page the
+screen stays the pages' green: the match's start set its black border at
+once, a black frame between the two on real hardware (Luca: "a strong
+screen jump") - now its first picture does, and the colours change only
+below the picture (they took effect mid-picture, the screen's blanking
+only at the next one: the title's lower half on the grass's colour, a
+flash at each kick-off). While the match is saved and while it is loaded
 back the loading screen's football turns on, its dots with it - it
 stood still for those seconds, some 13 on a 1541 (Luca); the test
 checks that it never stands while it is on the screen.
