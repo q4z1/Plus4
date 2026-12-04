@@ -376,9 +376,13 @@ irq:    pha
         lda ctrl2
         ora b_fx,x
         sta TED_CTRL2
-        lda #COL_BLACK
-        sta TED_BORDER
-        lda #$10                ; on, text, 24 rows
+        ldy shown               ; the border black with the first picture
+        iny                     ; only ($FF none yet): a colour register
+        bne :+                  ; written draws a dot where it shows, the
+        sty TED_BORDER          ; border here - each picture's was Luca's
+.assert COL_BLACK = 0, error, "engine.s irq: Y 0 the border's black"
+:       lda #$10                ; snow below the pitch (04.12.); on, text,
+                                ; 24 rows
         ora b_fy,x
         sta TED_SCROLLY
         stx shown

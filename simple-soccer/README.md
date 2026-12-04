@@ -934,7 +934,12 @@ and the minute; and a league's match saved, taken up and played out
 counts in the league. From the loading screen to the pause page the
 screen stays the pages' green: the match's start set its black border at
 once, a black frame between the two on real hardware (Luca: "a strong
-screen jump") - now its first picture does, and the colours change only
+screen jump") - now its first picture does, and only that one: a colour
+register written draws a dot of colour $7F where that colour is being
+drawn, and at each picture's change the beam is in the lower border -
+Luca's "snow" below the pitch, a dot in every fourth picture or so
+(`tests/snow.py` counts them in plus4emu: 157 of 600 pictures before,
+none now; VICE and Yape do not show it). The colours change only
 below the picture (they took effect mid-picture, the screen's blanking
 only at the next one: the title's lower half on the grass's colour, a
 flash at each kick-off). While the match is saved and while it is loaded
