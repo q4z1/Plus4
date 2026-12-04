@@ -38,6 +38,8 @@ def main():
         v.cmd('x')                              # (the title, which main
         v.cmd('del')                            # calls, draws them by the
         v.poke(0xFCE0 + 7 + 3, [0, 1])          # beam: game.inc K_CH's t_team)
+        v.poke(0xFCE0 + 7 + 5, [0, 0])          # (their formations too: t_form,
+                                                # set before from the drawn teams)
         rnd = game_rnd()
         v.poke(rnd + 7, [0x49, 0x00, 0xEA])
         v.poke(lab['z_rnd'], [1])

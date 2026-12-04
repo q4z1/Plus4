@@ -2088,7 +2088,8 @@ joy_scan:                       ; (the title's: nothing else reads the keys)
         lda TED_KEYS
         lda TED_KEYS
         eor #$FF
-        tax
+        ora fire_l              ; (fire pressed since the last time: the
+        tax                     ; interrupt's, bit 6 port 1, 7 port 2)
         and #$0F
         sta joy
         txa
@@ -2102,21 +2103,13 @@ joy_scan:                       ; (the title's: nothing else reads the keys)
         lda TED_KEYS
         lda TED_KEYS
         eor #$FF
+        ora fire_l
         tax
         and #$0F
         sta joy_b
         txa
         and #$80
         beq :+
-        lda #J_FIRE
-        ora joy_b
-        sta joy_b
-:       bit fire_l              ; (fire pressed since the last time: the
-        bvc :+                  ; interrupt's)
-        lda #J_FIRE
-        ora joy
-        sta joy
-:       bpl :+
         lda #J_FIRE
         ora joy_b
         sta joy_b

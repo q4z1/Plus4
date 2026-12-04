@@ -1549,7 +1549,7 @@ control:
         cmp #$FF                ; Luca: the ball must go as the game knows
         jeq @done               ; it is a shot, not as fire is let go
         cmp #$80                ; (the shot on its way: fire held on)
-        jcs @charge
+        bcs @charge
         lda kickoff             ; pressed, the stick pushed, the ball in
         bne @foot               ; the air near him: a diving header the
         ldx ctrl                ; stick's way (Sensible Soccer's, c13af4)
@@ -2746,9 +2746,6 @@ one:
         sta tmp + 1
         rts
 @m:     lda #$FF
-        sta tmp
-        sta tmp + 1
-        rts
 @z:     sta tmp
         sta tmp + 1
         rts
@@ -3514,7 +3511,7 @@ ball_move:
         sta old_z + 1
         lda o_spl,x
         ora o_sph,x
-        jeq @height
+        beq @height
         jsr aim
         ldx #BALL
         ; friction: 16 on the ground, 10 in the air (TEMPO: FRIC_*)
@@ -3618,20 +3615,8 @@ ball_move:
         lda #>588
         sbc o_xh,x
         bcs @y
-@xwall: lda o_xl,x              ; dest = 2x - dest
-        asl a
-        sta tmp
-        lda o_xh,x
-        rol a
-        sta tmp + 1
-        lda tmp
-        sec
-        sbc o_txl,x
-        sta o_txl,x
-        lda tmp + 1
-        sbc o_txh,x
-        sta o_txh,x
-        jsr ball_back
+@xwall: ldy #0                  ; dest = 2x - dest
+        jsr wall_back
 @y:     lda o_yl,x
         cmp #<20
         lda o_yh,x
@@ -3642,20 +3627,8 @@ ball_move:
         lda #>719
         sbc o_yh,x
         bcs @done
-@ywall: lda o_yl,x
-        asl a
-        sta tmp
-        lda o_yh,x
-        rol a
-        sta tmp + 1
-        lda tmp
-        sec
-        sbc o_tyl,x
-        sta o_tyl,x
-        lda tmp + 1
-        sbc o_tyh,x
-        sta o_tyh,x
-        jsr ball_back
+@ywall: ldy #o_yl - o_xl
+        jmp wall_back
 @done:  rts
 
 ; woodwork: a ball in play over a goal line on a post (WOOD_W outside
@@ -3710,14 +3683,8 @@ woodwork:
         sta tmp
         lda old_y + 2
         rol a
-        sta tmp + 1
-        lda tmp
-        sec
-        sbc o_tyl,x
-        sta o_tyl,x
-        lda tmp + 1
-        sbc o_tyh,x
-        sta o_tyh,x
+        ldy #o_tyl - o_txl
+        jsr mirror
         jsr rnd                 ; dest x + (0-31) * 16 - 256
         and #$1F
         ldy #$FF
@@ -3737,6 +3704,31 @@ woodwork:
         jsr sp_cut
         jsr ball_put
         jmp sfx_save
+
+; mirror: the ball's destination mirrored about the place twice which is
+; tmp, A (its high byte) - x with Y 0, y with Y o_tyl - o_txl
+.assert o_tyl - o_txl = o_yl - o_xl && o_tyh - o_txh = o_yh - o_xh && o_xh - o_xl = o_txh - o_txl, error, "mirror: o_* not apart alike"
+mirror: sta tmp + 1
+        lda tmp
+        sec
+        sbc o_txl + BALL,y
+        sta o_txl + BALL,y
+        lda tmp + 1
+        sbc o_txh + BALL,y
+        sta o_txh + BALL,y
+        rts
+
+; wall_back: the ball (X) off a wall round the pitch - its destination
+; mirrored about where it is (x with Y 0, y with Y o_yl - o_xl), then
+; ball_back
+wall_back:
+        lda o_xl + BALL,y
+        asl a
+        sta tmp
+        lda o_xh + BALL,y
+        rol a
+        jsr mirror
+        ; (ball_back)
 
 ; ball_back: the ball back where it was, at half the speed
 ball_back:
@@ -5108,6 +5100,7 @@ head:
         sta o_spl + BALL
         lda #>HEAD_SPEED
         sta o_sph + BALL
+dhead_dz:                       ; (the ball's rise a header's, its sound)
         lda #<DHEAD_DZ
         sta o_dzf + BALL
         lda #>DHEAD_DZ
@@ -5217,18 +5210,18 @@ switch:
         rts
 :       ldx ctrl                ; the joystick's at the ball: his still
         jsr near_ball
-        jcs @done
+        bcs @done
         lda #$FF                ; else the nearest
         sta mate_d
         sta mate_d + 1
         sta mate
         ldx t_hi
 @look:  cpx helper
-        jeq @next
+        beq @next
         cpx kick_pl             ; (kicker, mate_dist, closer: in line -
         bne :+                  ; given up once |dx| squared alone is no
         jsr kicker              ; nearer than the nearest so far)
-        jcs @next
+        bcs @next
 :       lda o_off,x
         bne @next
         lda o_xl,x
@@ -5268,7 +5261,7 @@ switch:
         stx mate
 @next:  dex
         cpx t_lo
-        jne @look
+        bne @look
         ldx mate
         bmi @done               ; (no one)
 @got:   cpx ctrl
@@ -5316,15 +5309,12 @@ kicker:
 @no:    clc
         rts
 
-; at_ball: carry set if cyan player X is at the ball as Sensible Soccer's
-; runner takes it (c14314): at his feet (NEAR), on the ground (TRAP_Z) -
+; at_ball_d: carry set if cyan player X is at the ball as Sensible
+; Soccer's runner takes it (c14314): at his feet (A: so near, squared,
+; + 1 - NEAR its), on the ground (near_z: so low, + 1 - TRAP_Z its) -
 ; and not the one who has just passed or shot (kicker). Keeps X.
-at_ball:
-        lda #TRAP_Z + 1
-        sta near_z
-        lda #NEAR + 1
-at_ball_d:                      ; (A: so near, squared, + 1; near_z: so
-        sta near_d              ; low, + 1)
+at_ball_d:
+        sta near_d
         jsr kicker
         bcs at_no
         lda o_zl + BALL
@@ -5728,6 +5718,7 @@ restart:
         adc o_yh + BALL
         sta o_yh,x
         jsr throw_in
+stand_wait:                     ; (all stand, the wall, then the kick)
         jsr stand
         jsr set_wall
         jmp await
@@ -6605,6 +6596,7 @@ cpu_pen:
         sta o_spl + BALL
         lda #>SHOT_SPEED
         sta o_sph + BALL
+shot_dz:                        ; (the ball's rise a shot's, its sound)
         lda #<SHOT_DZ
         sta o_dzf + BALL
         lda #>SHOT_DZ
@@ -7160,7 +7152,7 @@ k_high:
         ldx z_obj
         ldy #0                  ; in his box
         jsr k_area
-        jcs @no
+        bcs @no
         ldx #BALL               ; he at most half as far as the ball:
         jsr l_d2                ; 4 * his way squared no more than its
         ldx z_obj
@@ -7170,18 +7162,18 @@ k_high:
         lda tmp + 1
         sta k_d2 + 1
         jsr l_d2
-        jcs @no
+        bcs @no
         asl tmp
         rol tmp + 1
-        jcs @no
+        bcs @no
         asl tmp
         rol tmp + 1
-        jcs @no
+        bcs @no
         lda k_d2
         cmp tmp
         lda k_d2 + 1
         sbc tmp + 1
-        jcc @no
+        bcc @no
 :       lda z_ax
         sta z_px
         lda z_ax + 1
@@ -7500,11 +7492,7 @@ k_clear:
         tay
         jsr ball_ahead
         jsr shot_speed
-        lda #<SHOT_DZ
-        sta o_dzf + BALL
-        lda #>SHOT_DZ
-        sta o_dzl + BALL
-        jmp sfx_kick
+        jmp shot_dz
 
 ; parry: keeper X diving has got to the ball: as from Sensible Soccer's
 ; it bounces off him out to the side he dives and away from his goal, a
@@ -7696,9 +7684,7 @@ hold:
         lda o_yh,x
         sta o_yh + BALL
         ldx #BALL
-        jsr stand
-        jsr set_wall
-        jmp await
+        jmp stand_wait
 
 ; ---- holding the ball, tackles -------------------------------------------
 ;
@@ -8037,11 +8023,7 @@ slides:
         sta o_sph + BALL
         lda o_hd,x              ; a header: rising (c11522), he on as fast
         beq :+
-        lda #<DHEAD_DZ
-        sta o_dzf + BALL
-        lda #>DHEAD_DZ
-        sta o_dzl + BALL
-        jmp sfx_kick
+        jmp dhead_dz
 :       lsr o_sph,x
         ror o_spl,x
         lda #0                  ; (off the ground: it drops - a step of 0
@@ -8594,7 +8576,7 @@ br_have:
         lda #0
 :       sta br_6c
         jsr br_cone
-        jcs br_side
+        bcs br_side
         jeq br_pass
         jmp br_side
 @near:  lda d6                  ; near the goal (9800): on to it
@@ -9049,31 +9031,31 @@ br_cone:
         sta mate_d + 1
         ldx #PLAYERS - 1
 @look:  cpx z_obj
-        jeq @next
+        beq @next
         lda o_slide,x
-        jne @next
+        bne @next
         lda o_off,x             ; (mate_dist, closer: in line - given up
-        jne @next               ; once |dx| squared alone is no nearer than
+        bne @next               ; once |dx| squared alone is no nearer than
         jsr ball_dx             ; the nearest so far, as switch; one far
-        jcs @next               ; off: never the nearest that way)
+        bcs @next               ; off: never the nearest that way)
         lda sq8_lo,y
         sta mate_t
         cmp mate_d
         lda sq8_hi,y
         sta mate_t + 1
         sbc mate_d + 1
-        jcs @next
+        bcs @next
         jsr ball_dy
-        jcs @next
+        bcs @next
         jsr sq_add
-        jcs @next
+        bcs @next
         cmp #$FF                ; (from $FF00 on: as far off)
-        jeq @next
+        beq @next
         lda tmp
         cmp mate_d
         lda tmp + 1
         sbc mate_d + 1
-        jcs @next
+        bcs @next
         jsr near45              ; (more than 45 degrees off: never in it)
         bcs @next
         lda tmp                 ; his way from the ball
@@ -9106,7 +9088,7 @@ br_cone:
         sta mate_d + 1
         stx mate
 @next:  dex
-        jpl @look
+        bpl @look
         ldx z_obj
         lda mate
         bmi @none
