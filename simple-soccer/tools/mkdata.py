@@ -1122,11 +1122,19 @@ def main():
                 names.append('fh%d' % heads.setdefault(head, len(heads)))
                 pix_at.append(len(pool))
                 pool += rec[i + PAD:]
-        out.write('img_lo: .lobytes ' + ', '.join(names) + '\n')
-        out.write('img_hi: .hibytes ' + ', '.join(names) + '\n')
-        out.write('\n        .export pix_lo, pix_hi\n')
-        out.write('pix_lo: .lobytes ' + ', '.join('fig_pix + %d' % a for a in pix_at) + '\n')
+        # the four record tables a page each (FIGTAB, at a fixed place):
+        # fig_draw reads them by the record, up to 251 - as they lay where
+        # the code before them ended, most reads went over a page (a cycle
+        # more each), as many as the code's length had it (some 120 cycles
+        # a turn more when 64 bytes of code went)
+        assert len(names) <= 256
+        gap = '        .res %d\n' % (256 - len(names))
+        out.write('\n        .export pix_lo, pix_hi\n        .segment "FIGTAB"\n')
+        out.write('img_lo: .lobytes ' + ', '.join(names) + '\n' + gap)
+        out.write('img_hi: .hibytes ' + ', '.join(names) + '\n' + gap)
+        out.write('pix_lo: .lobytes ' + ', '.join('fig_pix + %d' % a for a in pix_at) + '\n' + gap)
         out.write('pix_hi: .hibytes ' + ', '.join('fig_pix + %d' % a for a in pix_at) + '\n')
+        out.write('.assert <img_lo = 0, error, "FIGTAB: not on a page"\n        .rodata\n')
         for head, k in heads.items():
             out.write('fh%d:\n' % k)
             hexrows(out, bytes(head))

@@ -590,8 +590,10 @@ it?). (Before, every second foul brought one; Luca found it
 far too often.) `tests/cards.py` calls the foul again and again and
 counts. The card is shown by the fouler
 while the ball is dead; with a red, as everyone gets up he walks off
-over the nearer touch line (2 pixels a frame, the ball dead till he is
-off, the view on him, not on the ball - Luca hardly saw him go), out of
+into the tunnel between the benches, as the teams at full time (it was
+over the nearer touch line - after one on the left the match stuck once,
+Luca saw), the ball dead till he is in it, the view on him, not on the
+ball (Luca hardly saw him go), out of
 the team's play at once, and is gone
 when play goes on - never in reach of the ball, no one's to pass to,
 the joystick gone to a team-mate - and his team plays on with ten

@@ -5967,9 +5967,11 @@ off_chk:
 @rts:   rts
 
 ; walk_off: player X shown a red card, off the team's play as send_off
-; has him, but seen walking off over the nearer touch line in the dead
-; time (o_off 2: drawn still; restart's send_off makes it 1, gone) -
-; Luca: he wanted to see him go. Keeps X.
+; has him, but seen walking off in the dead time (o_off 2: drawn still;
+; restart's send_off makes it 1, gone) - Luca: he wanted to see him go -
+; into the tunnel between the benches, as everyone at full time (ft_spot;
+; Luca 05.12.: not over the nearer touch line - it went left): play_others
+; takes him there, team_ai leaves him on his way (o_off 2). Keeps X.
 
 ; send_off: player X off the pitch for good - not drawn, not in the
 ; team's play, never near the ball (mate_dist); the joystick, a run to
@@ -5977,17 +5979,18 @@ off_chk:
 walk_off:
         lda #2
         jsr off_x
-        ldy #6                  ; (the nearer touch line: left, right)
-        lda o_xl,x
-        cmp #<304
-        lda o_xh,x
-        sbc #>304
-        bcc :+
-        ldy #2
-:       tya
-        sta o_dir,x
-        lda #<SPEED_JOG         ; (his running pictures: walking, not
-        sta o_spl,x             ; others' play - o_mov 0)
+        lda #<TUN_X
+        sta o_txl,x
+        lda #>TUN_X
+        sta o_txh,x
+        lda #<TUN_Y
+        sta o_tyl,x
+        lda #>TUN_Y             ; (1: walk_on's assert)
+        sta o_tyh,x
+        sta o_mov,x
+        sta o_new,x
+        lda #<SPEED_JOG
+        sta o_spl,x
         lda #>SPEED_JOG
         sta o_sph,x
         rts
@@ -6006,11 +6009,9 @@ roar_hold:
         jmp crowd1
 :       rts
 
-; walking: the one walking off (card_pl, o_off 2) WALK_S a frame on to
-; the touch line he makes for (o_dir 2 or 6: walk_off), a step of his
-; running pictures every four frames; carry set while he is on his way
-; (play_frame keeps the ball dead till he is off). Keeps nothing.
-WALK_S      = 2
+; walking: carry set while the one walking off (card_pl, o_off 2) is on
+; his way to the tunnel (walk_off), not yet in its mouth (TUN_IN, as
+; ft_spot) - play_frame keeps the ball dead till he is off. Keeps nothing.
 walking:
         lda enter               ; (coming on: the ball dead till all of
         beq @card               ; them stand at their places - walk_on -
@@ -6042,43 +6043,16 @@ walking:
         lda o_off,x
         cmp #2
         bne @off
-        lda o_dir,x
-        cmp #2
-        bne @left
+        inc o_new,x             ; (his way anew each picture, as at full
+        dec c_tyh,x             ; time: the angle's rough, on a long way
+                                ; one end came first - 13 above its mouth;
+                                ; and get_up calls walk_off twice, stand's
+                                ; step of 0 kept for the same way)
         lda o_xl,x
-        clc
-        adc #WALK_S
-        sta o_xl,x
-        bcc :+
-        inc o_xh,x
-:       lda o_xl,x              ; (beyond the touch line: off)
-        cmp #<(LINE_R + 30)
+        cmp #<TUN_IN
         lda o_xh,x
-        sbc #>(LINE_R + 30)
-        bcs @off
-        bcc @step
-@left:  lda o_xl,x
-        sec
-        sbc #WALK_S
-        sta o_xl,x
-        bcs :+
-        dec o_xh,x
-:       lda o_xl,x
-        cmp #<(LINE_L - 30)
-        lda o_xh,x
-        sbc #>(LINE_L - 30)
-        bcc @off
-@step:  lda o_xl,x              ; (his destination with him: no one
-        sta o_txl,x             ; turns him back)
-        lda o_xh,x
-        sta o_txh,x
-        dec o_run,x
-        bpl :+
-        lda #3
-        sta o_run,x
-        inc o_step,x
-:       sec
-        rts
+        sbc #>TUN_IN
+        bcc @on
 @off:   clc
         rts
 

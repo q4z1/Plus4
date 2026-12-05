@@ -11,11 +11,15 @@ a yellow player sliding into a cyan one:
   lastman   the yellow team-mates all further from their goal than him
             (but the keeper): red each time
   box       in the box (a penalty): no card
-  walk      a red, then the dead time on: the fouler walks off over the
-            nearer touch line (o_off 2, drawn) and is gone (o_off 1) as
-            play goes on - out of the pitch by then (Luca: see him go);
-            shown as a second yellow (card_c 2: the yellow and the red),
-            screenshots cards-walk-30.png, cards-walk-90.png
+  walk      a red, then the dead time on: the fouler walks off into the
+            tunnel between the benches (o_off 2, drawn; Luca 05.12.: not
+            over the nearer touch line) and is gone (o_off 1) as play
+            goes on - in its mouth by then (Luca: see him go), the ball
+            dead till then, the free kick set up after; from the right
+            half and from the left (it went over the left touch line and
+            the match stuck, Luca saw); shown as a second yellow (card_c
+            2: the yellow and the red), screenshots cards-walk-30.png,
+            cards-walk-90.png
 
 A second yellow's red has card_c 2 (drawn with the yellow beside it),
 a straight red 1. And the crowd heard as each card is shown (Luca): a
@@ -37,6 +41,8 @@ import moves  # noqa: E402
 
 lab = labels()
 VICTIM, FOULER = 9, 20
+TUN_IN = 72 * 8 + 23 + 4       # (play.s: the tunnel's mouth, gone there)
+TUN_Y = 369 + 7
 BALL_ID = moves.BALL
 
 
@@ -166,28 +172,35 @@ def main():
         print('crowd    %s  %s' % ('as each card was shown' if ok else
                                    'not right: %s' % heard[:4], 'ok' if ok else 'NOT RIGHT'), flush=True)
         bad += not ok
-        place(v, (330, 300), 380)
-        placed[0] = None
-        v.poke(lab['fouls'] + FOULER, [0])
-        call_foul(v)
-        v.poke(lab['card_c'], [2])          # (shown as a second yellow's)
-        seen2 = 0
-        last = None
-        for f in range(400):
-            v.cmd('x')
-            if f in (30, 90):
-                v.screenshot(os.path.join(WORK, 'cards-walk-%d.png' % f))
-            off = mem1(v, 'o_off', FOULER)
-            x = mem1(v, 'o_xl', FOULER) + 256 * mem1(v, 'o_xh', FOULER)
-            if off == 2:
-                seen2 += 1
-                last = x
-            if off == 1:
-                break
-        ok = seen2 > 0 and off == 1 and last is not None and last >= 558
-        print('walk     walking off %d frames, last seen at x %s, then o_off %d  %s'
-              % (seen2, last, off, 'ok' if ok else 'NOT RIGHT'), flush=True)
-        bad += not ok
+        for at in (330, 150):
+            place(v, (at, 300), 380)
+            placed[0] = None
+            v.poke(lab['fouls'] + FOULER, [0])
+            call_foul(v)
+            v.poke(lab['card_c'], [2])          # (shown as a second yellow's)
+            seen2 = 0
+            last = None
+            live = False
+            for f in range(1200):
+                v.cmd('x')
+                if f in (30, 90) and at == 330:
+                    v.screenshot(os.path.join(WORK, 'cards-walk-%d.png' % f))
+                off = mem1(v, 'o_off', FOULER)
+                x = mem1(v, 'o_xl', FOULER) + 256 * mem1(v, 'o_xh', FOULER)
+                y = mem1(v, 'o_yl', FOULER) + 256 * mem1(v, 'o_yh', FOULER)
+                if off == 2:
+                    seen2 += 1
+                    last = (x, y)
+                    live = live or not mem1(v, 'dead_t')
+                if off == 1:
+                    break
+            kick = mem1(v, 'kickoff'), mem1(v, 'rs_kind'), mem1(v, 'rs_team')
+            ok = seen2 > 0 and off == 1 and last is not None and last[0] >= TUN_IN - 2 \
+                and abs(last[1] - TUN_Y) <= 2 and not live and kick == (1, 5, 0)
+            print('walk %d  walking off %d frames, last seen at %s, then o_off %d, the ball dead %s, '
+                  'kick-off/kind/team %s  %s' % (at, seen2, last, off, not live, kick,
+                                                 'ok' if ok else 'NOT RIGHT'), flush=True)
+            bad += not ok
     finally:
         v.stop()
     return 1 if bad else 0
