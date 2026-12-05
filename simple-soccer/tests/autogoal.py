@@ -30,6 +30,7 @@ R_THROW = 1                     # (play.s rs_kind)
 SHOOT_Y = (100, 210)            # a shot from between these
 SIDE = 75                       # dribbled to this far to the side of the goal
 POST_L, POST_R = 269, 340       # (play.s)
+LINE_T = 49                     # (play.s: the goal line)
 KEEPER_OFF = 18                 # the shot's way this far from the keeper, at least
 # a shot: fire held with the stick the way it goes, longer than SHOT_HOLD
 # (let go sooner it is a pass) - the shot the way he faces, once the ball
@@ -56,6 +57,20 @@ def stick_to(dx, dy):
     """the stick's way towards (dx, dy): one of eight"""
     a = math.atan2(dx, -dy)                 # 0 up, clockwise
     return NAMES[round(a / (math.pi / 4)) % 8]
+
+
+def head_way(px, py, kx):
+    """the stick's way for a header from (px, py): of the three ways up the
+    one that reaches the goal line (LINE_T) between the posts farthest from
+    the keeper at kx (the header goes the stick's way, one of eight: aimed
+    at the goal's middle, the nearest of them flew past it - from 240, 88
+    right, along the line); none of them in: the nearest to the middle"""
+    best = None
+    for way, dx in (('up', 0), ('up+right', 1), ('up+left', -1)):
+        land = px + dx * (py - LINE_T)
+        if POST_L + 8 <= land <= POST_R - 8 and (best is None or abs(land - kx) > best[0]):
+            best = (abs(land - kx), way)
+    return best[1] if best else stick_to(GOAL[0] - px, GOAL[1] - py)
 
 
 def bits(stick):
@@ -171,7 +186,7 @@ class Pilot:
     def cross(self, s, c, px, py, bx, by):
         """the stick for a ball in the air to be headed, None if not one"""
         seen, self.seen = self.seen, (s['frames'], bx, by, s['last_pl'])
-        at_goal = stick_to(GOAL[0] - px, GOAL[1] - py)
+        at_goal = head_way(px, py, s['x'][11])
         if s['jumps'] and s['zs'][c]:       # up for it: fire held, at the goal
             return at_goal + '+fire'
         if s['z'] < 9 or seen is None or seen[3] != s['last_pl']:

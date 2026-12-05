@@ -89,7 +89,8 @@ LEAGUE_RES = [(2, 0), (1, 1), (3, 0), (1, 0), (1, 2), (0, 0), (1, 4), (2, 1),
 LEAGUE_SCORE = [3, 0]                   # the last matchday: Germany 3:0 Brazil
 # the match before the league: seconds of it before its goal, and after
 GOAL_BEFORE, GOAL_AFTER = 12.0, 3.5
-GOAL_MIN = 7.0                  # at least so much open play before it (no set piece)
+GOAL_MIN = 5.0                  # at least so much open play before it (no set piece)
+GOAL_SECS = 1800                # so long for it at most (the pilot's goals rarer at TEMPO 7)
 GOAL_CAPS = [('THE MATCH - ELEVEN A SIDE',
               'PLAYED AS THE AMIGA PLAYS - DRAWN AS THE C64'),
              ('GOAL',
@@ -112,13 +113,14 @@ SET_PIECES = [('throw', (46, 330), ('up', 'up'), None, 3.5),
 SET_CAPS = {'throw': ('THE THROW-IN - AIMED WITH THE STICK',
                       'TWO DOTS SHOW THE WAY - TAPPED A PASS'),
             'corner': ('THE CORNER - SIX AIMS',
-                       'A CROSS INTO THE BOX - FIRE AGAIN A HEADER')}
-# the parts that must show a header of the joystick's player: taken
-# again (another corner) till one has, HEAD_TRIES at most
+                       'A CROSS INTO THE BOX - FIRE AGAIN - HEADED IN')}
+# the parts that must show a header of the joystick's player, and a goal
+# from it: taken again (another corner) till one has, HEAD_TRIES at most
+# (a goal of a try left out: the score put back)
 HEAD_IN = ('corner',)
-HEAD_TRIES = 8
+HEAD_TRIES = 40
 L_BLOCK, L_LEN, K_CH = 0xFFC8, 43, 0xFCE7      # (game.inc)
-LEAGUE_SERIES = 60000           # pictures Yape may write (the old ones pruned)
+LEAGUE_SERIES = 150000          # pictures Yape may write (the old ones pruned)
 END_AT = 2.5                    # the title's picture the end holds: seconds into it
 END_S = 6.0                     # held so long
 
@@ -487,16 +489,17 @@ def record_league():
         def at_goal(since):             # (the open play's first picture too)
             mark('goal')
             marks['open'] = marks['goal'] - since + 25
-        if not autogoal.yape_goal(y, at_goal, log=print, tick=prune, open_secs=GOAL_MIN, clean=True):
+        if not autogoal.yape_goal(y, at_goal, secs=GOAL_SECS, log=print, tick=prune,
+                                   open_secs=GOAL_MIN, clean=True):
             raise RuntimeError('no goal played')
         time.sleep(GOAL_AFTER + 1.0)
         for name, at, pushes, held, after in SET_PIECES:
             for go in range(HEAD_TRIES if name in HEAD_IN else 1):
                 if set_piece(y, lab, mark, name, at, pushes, held, after) or name not in HEAD_IN:
                     break
-                print('  no header at the %s (%d): again' % (name, go + 1))
+                print('  no headed goal at the %s (%d): again' % (name, go + 1))
             else:
-                raise RuntimeError('no header at the %s in %d' % (name, HEAD_TRIES))
+                raise RuntimeError('no headed goal at the %s in %d' % (name, HEAD_TRIES))
         y.poke(lab['game_min'], [89])       # then on to its end
         while not y.mem(lab['full'], 1)[0]:
             stick('up+fire', 0.1)
@@ -550,8 +553,10 @@ def set_piece(y, lab, mark, name, at, pushes, held, after):
     watched in fire_n, not timed: Yape's crosses went too far), and the pilot
     plays on for 'after' seconds, heading a high ball near him. Marks
     name (set up), name-kick, name-end; True if he has headed it (on for
-    2.5 seconds after it at least)"""
+    2.5 seconds after it at least) - in HEAD_IN headed it in, else the
+    score put back as it was"""
     from moves import monitor_open, monitor_cmd
+    first = next_picture()              # (a try left out: its pictures gone)
     t = time.time()
     pilot = autogoal.Pilot()            # (meanwhile: a restart of ours
     while True:                         # waits for the stick)
@@ -621,6 +626,7 @@ def set_piece(y, lab, mark, name, at, pushes, held, after):
                 break
         print('  (fire let go at fire_n $%02x)' % fn)
     y.poke(lab['dbg_joy'], [0])
+    score = y.mem(lab['score'], 2)
     mark(name + '-kick')
     scored, heads = [], []
     autogoal.yape_goal(y, scored.append, secs=after, heads=True,
@@ -634,7 +640,17 @@ def set_piece(y, lab, mark, name, at, pushes, held, after):
         time.sleep(2.5 - (time.time() - heads[0]))
     y.poke(lab['dbg_joy'], [0])
     mark(name + '-end')
-    return bool(heads)
+    if name not in HEAD_IN:
+        return bool(heads)
+    if heads and scored:
+        return True
+    if y.mem(lab['score'], 2) != score:
+        y.poke(lab['score'], score)
+    last = next_picture() - 1           # (the newest kept: next_picture)
+    for f in pictures():
+        if first <= int(f.rsplit('.', 1)[1]) < last:
+            os.remove(f)
+    return False
 
 
 def load_end(mark):
