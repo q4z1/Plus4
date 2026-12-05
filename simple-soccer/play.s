@@ -611,20 +611,14 @@ play_init:
         lda #>qn_hi
         sta z_qnh + 1
         jsr line_up
-        lda #<304               ; the ball on the middle spot, the kick-off's
-        sta o_xl + BALL         ; place restart's too (rs_x, rs_y): a match
-        sta rs_x                ; saved while the teams came on is taken up
-        lda #>304               ; without it (enter not saved), its kick-off
-        sta o_xh + BALL         ; through restart - at 0,0 before, the view
-        sta rs_x + 1            ; in the corner, no kick-off for the stick
-        lda #<369               ; (Luca 28.11.)
-        sta o_yl + BALL
-        sta rs_y
-        lda #>369
-        sta o_yh + BALL
-        sta rs_y + 1
-        ldx #BALL
-        jsr stand
+        jsr kick_spot           ; the ball on the middle spot, the kick-off's
+        jsr ball_rs             ; place restart's too (rs_x, rs_y): a match
+                                ; saved while the teams came on is taken up
+                                ; without it (enter not saved), its kick-off
+                                ; through restart - at 0,0 before, the view
+                                ; in the corner, no kick-off for the stick
+                                ; (Luca 28.11.); and the teams' walk ends
+                                ; in it (walking)
         ldx #CTX_N - 1          ; each team's control: its team, all else
 :       lda ctx_new,x           ; none ($FF)
         sta ctx,x
@@ -4650,9 +4644,11 @@ ft_spot:
         sbc #>TUN_IN
         bcc @on                 ; (there: no need to stop him - A 0 on)
 @off:   bmi @gone               ; gone: counted once, o_off $81 - one sent
-        lda #$81                ; off before (1) as well: full stuck at 2,
-        sta o_off,x             ; the view on the benches, no score in the
-        dec full                ; middle, Luca saw after a red card
+        lda o_off,x             ; off before (1) $83 as well: full stuck at
+        asl a                   ; 2, the view on the benches, no score in
+        ora #$81                ; the middle, Luca saw after a red card -
+        sta o_off,x             ; bit 0 not drawn, half time's second puts
+        dec full                ; them back (bit 1)
 @gone:  sec
         rts
 @on:    lda #<TUN_X
@@ -5621,6 +5617,26 @@ net:
         sta o_xf,x
 @done:  rts
 
+; ball_rs: the ball put down at restart's place (rs_x, rs_y), still
+ball_rs:
+        ldx #BALL
+        lda #0
+        sta o_xf,x
+        sta o_yf,x
+        sta o_zf,x
+        sta o_zl,x
+        sta o_dzf,x
+        sta o_dzl,x
+        lda rs_x
+        sta o_xl,x
+        lda rs_x + 1
+        sta o_xh,x
+        lda rs_y
+        sta o_yl,x
+        lda rs_y + 1
+        sta o_yh,x
+        jmp stand
+
 ; restart: the dead time over - the ball put down, the taker to it
 restart:
         lda #$FF                ; (no throw-in's or corner's aim yet)
@@ -5638,22 +5654,7 @@ restart:
 :       sta o_slide,x
         dex
         bpl :-
-        ldx #BALL
-        sta o_xf,x
-        sta o_yf,x
-        sta o_zf,x
-        sta o_zl,x
-        sta o_dzf,x
-        sta o_dzl,x
-        lda rs_x
-        sta o_xl,x
-        lda rs_x + 1
-        sta o_xh,x
-        lda rs_y
-        sta o_yl,x
-        lda rs_y + 1
-        sta o_yh,x
-        jsr stand
+        jsr ball_rs
         lda rs_kind
         bne @set
         jsr sfx_whistle
@@ -6029,11 +6030,11 @@ walking:
         bne @on
         dex
         bpl :-
-        lda #0                  ; (all there: the kick-off at once, as
-        sta enter               ; play_init set it up - its ball, taker,
-        sta dead_t              ; joystick; not restart's, whose place is
-        jsr line_up             ; the last set piece's - each in line, his
-        jsr sfx_whistle         ; way for it)
+        lda #0                  ; (all there: the kick-off at once -
+        sta enter               ; dead_t 1 on to 0, restart's: its place
+        beq @off                ; kick_spot's, the middle spot - either
+                                ; half's, rs_team's; each in line, his way
+                                ; for it)
 @on:    sec
         rts
 @card:  ldx card_pl
@@ -8352,20 +8353,18 @@ clock:
         bcs @done
         lda game_min
         cmp #90
-        bcs :+
-        lda #1
-        sta half
-        sta flip                ; (the sides change)
-        sta rs_team             ; (the yellow team kicks off again)
-        bne @whistle
-:       lda #PLAYERS + 1        ; (full time: the players still on, one
-        sta full                ; more - ft_spot)
-        jsr sfx_roar
-        lda #0
-        sta rs_team
-        sta min_t               ; (new_match counts from here)
-@whistle:
-        lda #DEAD_HALF
+        lda #0                  ; (full time: the cyan team's kick-off -
+        bcs :+                  ; anew's)
+        lda #1                  ; (half time: the sides change, the yellow
+        sta half                ; team kicks off the second half)
+        sta flip
+:       sta rs_team
+        lda #PLAYERS + 1        ; (either: the players still on, one more -
+        sta full                ; ft_spot - off into the tunnel, the crowd
+        jsr sfx_roar            ; roaring, the score in the middle, then
+        lda #0                  ; fire: at half time the teams come on
+        sta min_t               ; again, second - Luca; new_match counts
+        lda #DEAD_HALF          ; from here)
         jmp whistle
 
 ; whistle: the ball dead A frames, for a kick-off in the middle (rs_team's)
@@ -8419,8 +8418,33 @@ new_match:
         bne :+
 @on:    inc dead_t              ; (dead on)
         rts
-:       lda K_REQ               ; (pause.s quit_a: K_GO, or without the
+:       lda game_min            ; (half time: the second half)
+        cmp #90
+        bcc second
+        lda K_REQ               ; (pause.s quit_a: K_GO, or without the
         jmp quit_a              ; disk anew)
+
+; second: half time's break over (fire) - all but one sent off back
+; (ft_spot's $81, $83), the score's minute counted anew, and the teams come
+; on out of the tunnel as before the match (walk_on, enter: the view with
+; them), lined up for the sides changed (clock), into restart's kick-off
+; (whistle's kick_spot) for the yellow team (Luca)
+second:
+        ldx #PLAYERS - 1
+:       lda o_off,x             ; ($81 0, $83 1: ft_spot)
+        lsr a
+        and #1
+        sta o_off,x
+        dex
+        bpl :-
+        inx                     ; (0)
+        stx full
+        stx min_t
+        inx
+        stx enter
+        jsr ball_rs
+        jsr line_up
+        jmp walk_on
 anew:   lda #0                  ; (pause.s: a match anew)
         sta full
         sta half

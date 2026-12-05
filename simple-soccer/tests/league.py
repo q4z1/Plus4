@@ -41,6 +41,11 @@ what:  back    a match to its full time, fire: the title again, the
                should not be seen (Luca 28.11.: a ghost line)
        walksave a match saved while the teams come on: taken up, its
                kick-off on the middle spot (Luca 28.11.: stuck at 0,0)
+       halfsave a match at half time (Luca 05.12.: a break): the teams
+               off, the match saved in the break and taken up - fire there
+               brings them on again, the sides changed; saved again as they
+               come on and taken up: the yellow team's kick-off on the
+               middle spot, the sides still changed, taken
        flags   a league before its last matchday, a match saved meanwhile
                (MATCH is CONTINUE then, which shows no teams): the
                league's end - its winner's page with both flags and names
@@ -259,14 +264,17 @@ def paused(v):
     return v.mem(0xFF14, 1)[0] == 0xE8 and bytes(v.mem(0xEC00 + 9 * 40 + 17, 5)) == bytes([16, 1, 21, 19, 5])
 
 
-def resumed(v):
+def resumed(v, stop=None):
     """a saved match taken up: its pause page first (Luca: fire to go on),
-    nothing played meanwhile - then fire, CONTINUE"""
+    nothing played meanwhile - then fire, CONTINUE (a break at stop first:
+    the match held at its first frame, not played on in the warp)"""
     wait(v, lambda: paused(v), 'the pause page of the match taken up', 240)
     fr = v.mem(lab['frame_n'], 1)[0]
     v.run_for(2)
     v.screenshot(os.path.join(CACHE, 'league-save-paused.png'))
     assert paused(v) and v.mem(lab['frame_n'], 1)[0] == fr, 'the match went on without fire'
+    if stop is not None:
+        v.cmd('break %04x' % stop)
     press(v)
     print('resumed: the pause page first, fire goes on')
 
@@ -518,6 +526,86 @@ def walksave(drive):
             press(v, UP | FIRE)
         assert v.mem(lab['kickoff'], 1)[0] == 0, 'no kick-off'
         print('walksave: saved while coming on, the kick-off taken')
+    finally:
+        v.stop()
+
+
+def save_resume(v, stop=None):
+    """RUN/STOP, QUIT, YES; the title's CONTINUE: the match taken up,
+    its pause page, fire"""
+    v.poke(lab['dbg_key'], [0x80])
+    wait(v, lambda: paused(v), 'the pause', 30)
+    v.poke(lab['dbg_key'], [0])
+    v.run_for(0.5)
+    press(v, DOWN)
+    press(v)                                # QUIT
+    v.run_for(0.5)
+    press(v, DOWN)
+    press(v)                                # YES
+    wait(v, lambda: at_title(v), 'the title after saving', 240)
+    v.run_for(1)
+    press(v)                                # MATCH, CONTINUE
+    resumed(v, stop)
+
+
+def halfsave(drive):
+    """half time's break (play.s clock, new_match, second) saved and
+    taken up, then the second half's coming on saved and taken up"""
+    m = lambda n, i=0: v.mem(lab[n] + i, 1)[0]     # noqa: E731
+    v = Vice(D64, CACHE, drive=drive, title=True)
+    try:
+        wait(v, lambda: at_title(v), 'the title')
+        v.run_for(1)
+        v.poke(K_CH, [1, 0, 0, CAN, CRO, 2, 3])
+        press(v)
+        wait(v, lambda: in_match(v) and not m('enter') and m('kickoff'), 'the kick-off', 120)
+        v.poke(lab['score'], [2, 1])        # (45 before the kick-off: the
+        v.poke(lab['game_min'], [45])       # whistle as soon as it is taken,
+        for _ in range(30):                 # the ball still in the middle)
+            if m('full'):
+                break
+            press(v, UP | FIRE)
+        wait(v, lambda: m('full'), 'half time', 120)
+        assert m('half') == 1 and m('flip') == 1, 'half time: not the second half'
+        wait(v, lambda: m('full') == 1, 'all gone', 120)
+        v.run_for(1)
+        v.screenshot(os.path.join(CACHE, 'league-halfsave-break.png'))
+        save_resume(v)
+        v.run_for(2)
+        assert m('full') == 1 and m('game_min') == 45 and not m('kickoff'), 'the break gone (full %d)' % m('full')
+        offs = [m('o_off', i) for i in range(22)]
+        assert all(o & 0x81 == 0x81 for o in offs), 'not all gone: %s' % offs
+        print('halfsave: the break taken up, all gone, waiting')
+        v.cmd('break %04x' % lab['play_frame'])     # (frame by frame: the
+        v.poke(lab['dbg_joy'], [FIRE])              # warp would run the walk
+        for _ in range(60):                         # on to its end)
+            v.cmd('x')
+            if m('enter'):
+                break
+        v.poke(lab['dbg_joy'], [0])         # (the second half: coming on)
+        for _ in range(60):
+            v.cmd('x')
+        v.cmd('del')
+        assert m('enter') and not m('full'), 'not coming on (enter %d, full %d)' % (m('enter'), m('full'))
+        assert not any(m('o_off', i) for i in range(22)), 'one still off'
+        save_resume(v, lab['play_frame'])   # (frame by frame: the warp
+        for _ in range(10):                 # plays on)
+            v.cmd('x')
+        ball = [m(n, 22) for n in ('o_xl', 'o_xh', 'o_yl', 'o_yh')]
+        v.screenshot(os.path.join(CACHE, 'league-halfsave.png'))
+        assert ball == [304 & 255, 304 >> 8, 369 & 255, 369 >> 8], \
+            'the ball not on the middle spot: %s, kick-off %d, dead %d, enter %d, minute %d, score %d-%d' % (
+                ball, m('kickoff'), m('dead_t'), m('enter'), m('game_min'), m('score'), m('score', 1))
+        assert m('kickoff') and m('taker') == 20 and m('rs_team') == 1 and m('flip') == 1, \
+            'kick-off %d, taker %d, team %d, flip %d' % (m('kickoff'), m('taker'), m('rs_team'), m('flip'))
+        for _ in range(3000):               # (the computer's, after a while)
+            v.cmd('x')
+            if not m('kickoff'):
+                break
+        v.cmd('del')
+        assert not m('kickoff'), 'the kick-off not taken'
+        assert m('game_min') == 45 and m('score') == 2 and m('score', 1) == 1, 'minute %d' % m('game_min')
+        print('halfsave: saved while coming on, the yellow team kicked off, the sides changed')
     finally:
         v.stop()
 
@@ -1086,6 +1174,8 @@ def main():
         ghost(drive)
     if what in ('walksave', 'all'):
         walksave(drive)
+    if what in ('halfsave', 'all'):
+        halfsave(drive)
     if what in ('flags', 'all'):
         flags(drive)
     print('ok')

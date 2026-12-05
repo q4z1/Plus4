@@ -378,7 +378,9 @@ class Player:
         r = self.rnd
         self.seen.append(st)
         if st['full'] or st['enter']:
-            self.sp = None
+            self.sp = None              # (half time's break, all gone: the
+            if st['full'] == 1 and st['minute'] < 90 and self.team == 0:   # first
+                return FIRE if st['frame'] % 100 > 80 else 0    # on again, Luca 05.12.)
             return 0
         if st['kickoff']:
             self.fire_left = 0
@@ -580,7 +582,8 @@ def run(emu_name, seed, home, length):
             owner = (0 if near < 11 else 1) if math.hypot(
                 pos[near][0] - pos[BALL][0], pos[near][1] - pos[BALL][1]) < 10 and z < 6 else None
             st = {'pos': pos, 'z': z, 'kickoff': kick, 'rs_team': zg('rs_team'), 'full': full,
-                  'enter': enter, 'frame': frame, 'owner_team': owner, 'flip': zg('flip') & 1}
+                  'enter': enter, 'frame': frame, 'owner_team': owner, 'flip': zg('flip') & 1,
+                  'minute': hg('game_min')}
             if entered is None and enter:
                 entered = frame
                 shot('walkon')
@@ -688,7 +691,7 @@ def run(emu_name, seed, home, length):
             if not kick and not full and not enter and frame - min_at > 1500:
                 seen(pic, 'clock', 'minute %d for %d frames' % (gm, frame - min_at))
                 break
-            if full and full_at is None:
+            if full and hg('game_min') >= 90 and full_at is None:     # (not half time's)
                 full_at = frame
                 print('%-6s %6d full   %d-%d after %d frames' % (emu_name, pic, sc[0], sc[1], frame),
                       flush=True)

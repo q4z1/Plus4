@@ -5,9 +5,17 @@ place), scenes set up through the monitor in a match in VICE.
     tests/fulltime.py [case ...]
 
 half     the 45th minute, the ball near a goal: no whistle 40 pictures
-         on, the score and the minute shown (at 44 not); then 45 through
-         the break till the kick-off (Luca: the second half began at 46); the ball in the middle: half time (Luca: 90 minutes and the
-         end of the action)
+         on, the score and the minute shown (at 44 not); the ball in the
+         middle: half time (Luca: 90 minutes and the end of the action) -
+         the sides changed, the yellow team's kick-off; then a break as
+         full time's (Luca 05.12.): all off into the tunnel (one sent off
+         before too), the view in the middle, the crowd murmuring, no
+         kick-off 150 pictures on; fire: all back on but the one sent off
+         (o_off 1 again, the rest 0), coming out of the tunnel (enter,
+         WALK_FROM on), the crowd roaring, then the kick-off waiting for
+         the yellow team's centre forward (20) at the middle spot - 45
+         through it all (Luca: the second half began at 46); screenshots
+         halftime-break.png, halftime-walkon.png
 full     the same at 90: full time only once the ball is in the middle
          half; then one of them lying (as after a slide) is up again, the
          crowd roars, the teams stand where they are some 2 seconds
@@ -15,7 +23,7 @@ full     the same at 90: full time only once the ball is in the middle
          all 22 walk off into the tunnel between the benches on the
          halfway line (ft_spot, TUN_X: Luca) - one sent off before
          counted as gone too (the view stuck on the benches), the view
-         going there - each gone there (o_off $81), full one less, 23 to 1;
+         going there - each gone there (o_off $81, one sent off $83), full one less, 23 to 1;
          then the view to the middle spot, up and down to the very middle
          (Luca: it stopped CAM_DZ higher), and the score 10 - 12, in two
          figures each, in the middle of it (draw_hud: HUD_MID); the crowd
@@ -77,6 +85,9 @@ def wait_end(s, flag, minute):
     return False, 'no whistle with the ball in the middle'
 
 
+WALK_FROM = 72 * 8 + 23 + 230  # (play.s: coming on, back in the tunnel)
+
+
 def half(lab):
     s = Scene(lab)
     try:
@@ -84,13 +95,56 @@ def half(lab):
         ok, text = wait_end(s, 'half', 45)      # minute than the break has)
         if not ok:
             return ok, text
-        for k in range(400):
+        first, sides = s.get('full'), (s.get('flip'), s.get('rs_team'))
+        s.put('o_off', 14, 1)                   # (one sent off before)
+        gone, minutes = None, set()
+        for k in range(1500):
             s.picture()
-            if s.get('game_min') != 45:
-                return False, text + '; minute %d in the break' % s.get('game_min')
-            if s.get('kickoff'):
-                return True, text + '; 45 through the break, till the kick-off (%d pictures)' % k
-        return False, text + '; no kick-off'
+            minutes.add(s.get('game_min'))
+            if gone is None and s.get('full') == 1:
+                gone = k
+            if gone is not None and k > gone + 150:
+                break
+        cam = s.get('cam_x') | s.get('cam_x', 1) << 8
+        cam_y = s.get('cam_y') | s.get('cam_y', 1) << 8
+        at = s.get('v_lo', 1) | s.get('v_hi', 1) << 8
+        murmur = s.get('v_left', 1) and lab['fx_murmur'] <= at < lab['fx_murmur'] + 8
+        waiting = s.get('full') == 1 and s.get('dead_t') and not s.get('kickoff')
+        s.v.screenshot(os.path.join(CACHE, 'halftime-break.png'))
+        text += '; full %d at first, sides %s; all gone after %s pictures, the view at %d,%d ' \
+            '(%d,%d), murmuring %s, waiting %s' % (
+                first, sides, gone, cam, cam_y, CAM_X, CAM_Y, bool(murmur), bool(waiting))
+        if not (first == 23 and sides == (1, 1) and gone is not None and abs(cam - CAM_X) <= 2
+                and cam_y == CAM_Y and murmur and waiting):
+            return False, text
+        s.v.poke(lab['dbg_joy'], [16])          # (fire)
+        s.picture()
+        s.picture()
+        s.v.poke(lab['dbg_joy'], [0])
+        offs = [s.get('o_off', i) for i in range(22)]
+        back = [s.where(i)[0] for i in range(22)]
+        text += '; fire: enter %d, full %d, o_off %s, in the tunnel from x %d' % (
+            s.get('enter'), s.get('full'), [(i, o) for i, o in enumerate(offs) if o] or 'none', min(back))
+        if s.get('full') or not s.get('enter') or offs != [1 if i == 14 else 0 for i in range(22)] \
+                or min(back) < WALK_FROM - 24:   # (two pictures on their way)
+            return False, text
+        roar = 0
+        for k in range(2000):
+            s.picture()
+            minutes.add(s.get('game_min'))
+            at = s.get('v_lo', 1) | s.get('v_hi', 1) << 8
+            roar += s.get('v_left', 1) > 0 and lab['fx_goal'] <= at <= lab['fx_goal_w']
+            if k == 120:
+                s.v.screenshot(os.path.join(CACHE, 'halftime-walkon.png'))
+            if s.get('kickoff') and not s.get('dead_t') and not s.get('enter'):
+                break
+        else:
+            return False, text + '; no kick-off'
+        ball = s.where(BALL)
+        taker = s.get('taker')
+        text += '; the kick-off after %d pictures, the crowd loud %d, taker %d, the ball at %d,%d, ' \
+            'minutes %s' % (k, roar, taker, ball[0], ball[1], sorted(minutes))
+        return taker == 20 and ball == (304, 369) and minutes == {45} and roar > 100, text
     finally:
         s.stop()
 
@@ -141,7 +195,7 @@ def full(lab):
                 gone = k
             if gone is not None and k > gone + 150:
                 break
-        left = [i for i in range(22) if not s.get('o_off', i) & 1]
+        left = [i for i in range(22) if not s.get('o_off', i) & 0x80]
         cam = s.get('cam_x') | s.get('cam_x', 1) << 8
         cam_y = s.get('cam_y') | s.get('cam_y', 1) << 8
         s.v.screenshot(os.path.join(CACHE, 'fulltime.png'))

@@ -212,8 +212,13 @@ def match(v, home, away, length):
             print('  stuck: kickoff, kind %d, team %d - given up' % (kind, team), flush=True)
             v.screenshot(os.path.join(L.CACHE, 'cpuplay-stuck.png'))
             break
-        if v.mem(full_at, 1)[0]:
+        full = v.mem(full_at, 1)[0]
+        if full and v.mem(minute, 1)[0] >= 90:
             break
+        if full == 1:                   # (half time's break, all gone: fire,
+            v.poke(L.lab['dbg_joy'], [0x10])    # the second half - Luca 05.12.)
+            v.run_for(0.1)
+            v.poke(L.lab['dbg_joy'], [0])
     print('  %d kicks seen in %d looks, %d fire taps at penalties' % (kicks, polls, pens))
     return forms, last, goals
 

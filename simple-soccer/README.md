@@ -992,9 +992,14 @@ Plus/4; `tests/title_music.py` records the title in VICE (`--yape`: in
 Yape, as a video with its sound).
 
 A match is 90 minutes in three real ones (or five, or seven). At 45 the referee blows for
-half time, the teams change ends and the yellow team kicks off - the
+half time and there is a break, as at full time (Luca: a breath for the
+player): the crowd roars, the teams stand two seconds, walk off into the
+tunnel, the view goes to the middle, the score shows there and the crowd
+murmurs till fire - then they come on again out of the tunnel as before
+the match, the view with them, the crowd roaring, one sent off staying
+off; the teams have changed ends and the yellow team kicks off - the
 second half from 45, the clock still till then (it showed 46, said
-Luca); at 90 the result stays
+Luca; `tests/fulltime.py half`); at 90 the result stays
 till fire starts a new match. Neither whistle comes while the ball is near
 a goal: the clock stops at 45 and 90 and the referee waits till the ball
 is in the middle half of the pitch, so an attack is played out (Luca's
