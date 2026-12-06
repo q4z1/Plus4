@@ -225,7 +225,8 @@ def title_picture():
 def logo_image():
     """the title's name and the line under it, as the title draws them:
     from below the box's top line down to the first row empty after them
-    (the line moved up a row on 28.11. - a fixed last row cut it in two)"""
+    (Yape's picture: the name rows 50 - 71; range(44, 70) cut the
+    line's last rows off)"""
     im = Image.open(frames_of('boot')[title_picture()]).convert('RGB')
     bg = im.getpixel((W // 2, 46))
     box = None
