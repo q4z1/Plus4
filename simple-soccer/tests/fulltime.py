@@ -14,7 +14,8 @@ half     the 45th minute, the ball near a goal: no whistle 40 pictures
          (o_off 1 again, the rest 0), coming out of the tunnel (enter,
          WALK_FROM on), the crowd roaring, then the kick-off waiting for
          the yellow team's centre forward (20) at the middle spot - 45
-         through it all (Luca: the second half began at 46); screenshots
+         through it all (Luca: the second half began at 46); 2 - 1 at
+         the break, and no one cheering (Luca 06.12.); screenshots
          halftime-break.png, halftime-walkon.png
 full     the same at 90: full time only once the ball is in the middle
          half; then one of them lying (as after a slide) is up again, the
@@ -30,6 +31,7 @@ full     the same at 90: full time only once the ball is in the middle
          roaring loud till the last is gone (new_match: fx_hold again,
          never fx_goal's fading meanwhile), then murmuring on and on till
          fire (voice 1 never quiet 150 pictures after all are gone - Luca);
+         the winners cheering (play.s pose_of @cheer);
          screenshots fulltime-stand.png, fulltime-benches.png, fulltime-tunnel.png
          (half of them gone), fulltime.png
 goal     a goal at the top, a minute 100 frames: the clock stands from
@@ -88,6 +90,20 @@ def wait_end(s, flag, minute):
 WALK_FROM = 72 * 8 + 23 + 230  # (play.s: coming on, back in the tunnel)
 
 
+def cheering(s):
+    """from now on a picture with cheering_picture: a break at pose_of's
+    @cheer as well (a player's arms up, cheering)"""
+    s.v.cmd('break %04x' % s.lab['@cheer'])
+
+
+def cheering_picture(s):
+    """a picture on: the cheers in it (stops at @cheer)"""
+    at, n = '.c:%04x' % s.lab['@cheer'], 0
+    while at in s.v.cmd('x').lower():
+        n += 1
+    return n
+
+
 def half(lab):
     s = Scene(lab)
     try:
@@ -97,14 +113,19 @@ def half(lab):
             return ok, text
         first, sides = s.get('full'), (s.get('flip'), s.get('rs_team'))
         s.put('o_off', 14, 1)                   # (one sent off before)
-        gone, minutes = None, set()
+        s.put('score', 0, 2)                    # (one team ahead: no one cheers
+        s.put('score', 1, 1)                    # at the break - Luca 06.12.)
+        cheering(s)
+        gone, minutes, cheers = None, set(), 0
         for k in range(1500):
-            s.picture()
+            cheers += cheering_picture(s)
             minutes.add(s.get('game_min'))
             if gone is None and s.get('full') == 1:
                 gone = k
             if gone is not None and k > gone + 150:
                 break
+        s.v.cmd('del')                          # (picture by picture again)
+        s.v.cmd('break %04x' % lab['eng_end'])
         cam = s.get('cam_x') | s.get('cam_x', 1) << 8
         cam_y = s.get('cam_y') | s.get('cam_y', 1) << 8
         at = s.get('v_lo', 1) | s.get('v_hi', 1) << 8
@@ -112,10 +133,10 @@ def half(lab):
         waiting = s.get('full') == 1 and s.get('dead_t') and not s.get('kickoff')
         s.v.screenshot(os.path.join(CACHE, 'halftime-break.png'))
         text += '; full %d at first, sides %s; all gone after %s pictures, the view at %d,%d ' \
-            '(%d,%d), murmuring %s, waiting %s' % (
-                first, sides, gone, cam, cam_y, CAM_X, CAM_Y, bool(murmur), bool(waiting))
+            '(%d,%d), murmuring %s, waiting %s, cheers at 2 - 1 %d' % (
+                first, sides, gone, cam, cam_y, CAM_X, CAM_Y, bool(murmur), bool(waiting), cheers)
         if not (first == 23 and sides == (1, 1) and gone is not None and abs(cam - CAM_X) <= 2
-                and cam_y == CAM_Y and murmur and waiting):
+                and cam_y == CAM_Y and murmur and waiting and not cheers):
             return False, text
         s.v.poke(lab['dbg_joy'], [16])          # (fire)
         s.picture()
@@ -168,8 +189,10 @@ def full(lab):
         if os.path.exists(tun):
             os.remove(tun)
         pos = lambda: [s.where(i) for i in range(22) if i not in (5, 14)]    # noqa: E731
+        cheering(s)
+        cheers = 0
         for k in range(1500):
-            s.picture()
+            cheers += cheering_picture(s)
             if up is None and s.get('o_slide', 5) == 0:
                 up = k
             if k == 10:
@@ -201,13 +224,14 @@ def full(lab):
         s.v.screenshot(os.path.join(CACHE, 'fulltime.png'))
         ok = up is not None and first == 23 and gone is not None and not left and benches > 0 \
             and abs(cam - CAM_X) <= 2 and cam_y == CAM_Y and not moved and not quiet \
-            and not fading and murmur
+            and not fading and murmur and cheers
         return ok, '%s; full %d at first; up after %s pictures; standing from the 10th picture to ' \
             'the 30th (moved: %s); all gone after %s (still on: %s); the view on the benches %d ' \
             'pictures, at last at x %d (the middle spot\'s %d), y %d (%d); the roar dying %d ' \
-            'pictures while they were on; the crowd quiet %d pictures after, murmuring %s' % (
+            'pictures while they were on; the crowd quiet %d pictures after, murmuring %s; ' \
+            'cheers at 10 - 12 %d' % (
                 text, first, up, moved or 'none', gone, left or 'none', benches,
-                cam, CAM_X, cam_y, CAM_Y, fading, quiet, murmur)
+                cam, CAM_X, cam_y, CAM_Y, fading, quiet, murmur, cheers)
     finally:
         s.stop()
 

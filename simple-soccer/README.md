@@ -995,7 +995,8 @@ Yape, as a video with its sound).
 
 A match is 90 minutes in three real ones (or five, or seven). At 45 the referee blows for
 half time and there is a break, as at full time (Luca: a breath for the
-player): the crowd roars, the teams stand two seconds, walk off into the
+player): the crowd roars, the teams stand two seconds (no one cheering,
+not even the team ahead - Luca), walk off into the
 tunnel, the view goes to the middle, the score shows there and the crowd
 murmurs till fire - then they come on again out of the tunnel as before
 the match, the view with them, the crowd roaring, one sent off staying
@@ -1195,7 +1196,7 @@ frames, looked like no party - jumping was his idea). `tests/party.py`
 (the venv's Python, for PIL) takes the stands from the screen every
 second frame: two pictures by turns, the same colours in both. The
 players cheer as well: after a goal the scorers' team, at full time the
-winners standing and on their way off, each jumping with his arms up (the
+winners standing and on their way off (not at half time), each jumping with his arms up (the
 keeper's picture holding the ball, three lines higher) 8 frames in 32, by turns (Luca's
 wish: twice as often as first, and a jump).
 

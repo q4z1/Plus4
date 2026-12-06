@@ -223,15 +223,21 @@ def title_picture():
 
 
 def logo_image():
-    """the title's name, as the title draws it"""
+    """the title's name and the line under it, as the title draws them:
+    from below the box's top line down to the first row empty after them
+    (the line moved up a row on 28.11. - a fixed last row cut it in two)"""
     im = Image.open(frames_of('boot')[title_picture()]).convert('RGB')
     bg = im.getpixel((W // 2, 46))
     box = None
-    for y in range(44, 70):            # (below the box's top line)
-        for x in range(40, W - 40):
-            if im.getpixel((x, y)) != bg:
-                box = (min(box[0], x), min(box[1], y), max(box[2], x + 1), max(box[3], y + 1)) \
-                    if box else (x, y, x + 1, y + 1)
+    for y in range(44, 120):           # (below the box's top line)
+        xs = [x for x in range(40, W - 40) if im.getpixel((x, y)) != bg]
+        if not xs:
+            if box:
+                break
+            continue
+        box = (min(box[0], xs[0]), box[1], max(box[2], xs[-1] + 1), y + 1) if box \
+            else (xs[0], y, xs[-1] + 1, y + 1)
+    assert box and box[3] - box[1] > 16, 'the title\'s name not found: %s' % (box,)
     logo = im.crop(box)
     mask = Image.new('L', logo.size, 0)
     for y in range(logo.height):

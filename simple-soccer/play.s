@@ -8234,6 +8234,9 @@ pose_of:
         bpl @team
 @ft:    lda full
         beq @no
+        lda game_min            ; (half time, 45: no one - Luca, the
+        cmp #90                 ; leaders cheered at the break)
+        bcc @no
         lda score
         cmp score + 1
         beq @no                 ; (a draw: no one)
@@ -8252,6 +8255,7 @@ pose_of:
         adc frame_n
         and #$18
         bne @no
+@cheer:                         ; (tests/fulltime.py counts the cheers)
         lda #IMG_HOLD
         rts
 @no:    lda #$FF
