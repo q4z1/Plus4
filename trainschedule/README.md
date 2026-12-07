@@ -775,6 +775,23 @@ not heard.
 
 ## Testing
 
+The engine's tests run in plus4emu, from the release disk (a copy: the
+game saves its best scores on it), and check the game all the while
+([tests/game.py](tests/game.py)): once a second of the game's time - on a
+breakpoint at the start of `trains_second`, where nothing is half moved -
+every train's cells are held by it and by no other train, its authority
+is held, no cell is held for a train that is not there, the score is not
+over the map's most; after every picture the interrupt has run once, the
+CPU is in code, the stack is not low; every 25th picture is looked at for
+snow. `tests/maps.py` plays every map to its end with the autopilot (each
+in under a minute and a half): the full score, the map's song in place,
+PLAY AGAIN. `tests/soak.py MAP MINUTES SEED` plays with a player doing
+things at random - routes set and taken back, the other size, scrolling,
+paging, faster, slower, pause, L - seeded. `tests/stuck.py` sets up a jam
+that is not the end, a dead end that is, and leaving a map in every way;
+`tests/best.py` the best scores, saved and read back. Ideas and lessons
+for tests across the projects are in [../TESTING.md](../TESTING.md).
+
 `tests/shot.py` runs the game in a VICE without a window and prints the
 screen as text. Where the time goes: `tests/loopprof.py` times the game's
 loop turn by turn - how many pictures a turn takes, and the calls in it -
