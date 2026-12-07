@@ -42,9 +42,9 @@ KEY_ROW     = $FD30
 
 VBL_LINE    = 251               ; lines 251-268 are not drawn at all
 BOARD_IRQ   = 18 * 8 + 4        ; the board's interrupt: row 18's first line
-COL_PAPER   = $78               ; the book's pages: background 0 from row
+COL_PAPER   = $69               ; the book's pages: background 0 from row
                                 ; 18's fifth line on, and 1 and 2 (game.inc)
-COL_RULE    = $6D               ; the ruling (game.inc)
+COL_RULE    = $5D               ; the ruling (game.inc)
 COL_COVER   = $22               ; its cover (game.inc)
 COL_MC2     = $31               ; multicolour 2 above it: grey
 COL_MC1     = $55               ; multicolour 1 above it: COL_ROUTE (game.inc)

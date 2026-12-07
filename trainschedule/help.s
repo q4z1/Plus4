@@ -55,9 +55,9 @@ BRAKE       = 8                 ; pushed the other way
 DECEL       = 4                 ; let go
 VMAX        = 64                ; 4 pixels a picture
 
-COL_PAGE    = $78               ; the board's book's paper (game.inc:
+COL_PAGE    = $69               ; the board's book's paper (game.inc:
                                 ; COL_INK its ink)
-COL_BAND    = $6D               ; its ruling: a heading's band
+COL_BAND    = $55               ; a heading's band: a set route's green (COL_ROUTE)
 COL_CAP     = $51               ; a key's cap
 
 ; the frame's characters, the ROM's [ pound ] up-arrow left-arrow # $ %

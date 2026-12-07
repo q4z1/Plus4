@@ -82,8 +82,8 @@ COL_PLATE   = $61               ; a station sign
 ; top edge
 BG_PAGE_A   = $40
 BG_PAGE_B   = $80
-COL_PAPER   = $78               ; (engine.s)
-COL_RULE    = $6D               ; the ruling, the columns' rules too
+COL_PAPER   = $69               ; (engine.s)
+COL_RULE    = $5D               ; the ruling, the columns' rules too
 COL_COVER   = $22               ; the cover, 2 pixels round the pages, and
                                 ; the fold between them
 COL_INK     = $09               ; what is written in the book

@@ -327,9 +327,9 @@ At the top the map's name on a sign of its own, the clock and the score in
 the tall digits of a split-flap board, between them the speed on the dial
 of a stopwatch (two bars for the pause), and a star before the score - all
 of it two rows high. At the bottom the board: a small book lying open, as
-a station master's would have been when the maps' lines were built - cream
-pages ruled in a pale blue, in a red cover that runs round them and down
-the fold. The left page has the trains and the stop each is on its way to,
+a station master's would have been when the maps' lines were built -
+yellowed pages, dark enough not to glare beside the map, ruled in blue, in
+a red cover that runs round them and down the fold. The left page has the trains and the stop each is on its way to,
 the right one its platform, when it is due there or leaves it, and whether
 it is on time, in columns ruled like a ledger's. It is written in dark
 brown ink; a train not yet in is faded, one at its stop green, one late
