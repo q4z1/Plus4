@@ -12,10 +12,10 @@
 ; tables' addresses, +22 'S' once set up. And MUS_SFX if voice 2 waits
 ; while a sound effect has it (the game's: frames left of the effect).
 ;
-; A note sounds till GATE frames before its end, so repeated notes are
-; heard as two, or for half its length if it is staccato.
-
-GATE    = 2
+; A note sounds to its end, the voice left on into the next note: no gap,
+; no click of the voice going off and on again - or for half its length if
+; it is staccato. A note struck again after itself is heard as two because
+; tools/mkmusic.py puts a rest of two frames before it.
 MS_ON   = MSTATE + 16
 MS_VOL  = MSTATE + 17
 MS_LO   = MSTATE + 18
@@ -122,8 +122,8 @@ note:   sta nt
         bmi :+
         and #$7F
         sta MSTATE+2,x
-        lda #GATE
-        bne :++
+        lda #0                  ; (frames left never 0 here: to its end)
+        beq :++
 :       and #$7F
         sta MSTATE+2,x
         lsr

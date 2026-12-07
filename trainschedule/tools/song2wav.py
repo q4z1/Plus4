@@ -5,9 +5,9 @@
 
 Plays the bytes tools/mkmusic.py makes of it, patterns and all, as
 music.inc does: a picture at a time (50 a second), each note from the
-song's own table of the TED's frequency register, silent GATE pictures
-before its end (half its length if staccato; never if it is no longer
-than GATE); two squares at the song's volume. N times through (default 1).
+song's own table of the TED's frequency register, sounding to its end
+(for half its length if staccato); two squares at the song's volume. N
+times through (default 1).
 """
 import struct
 import sys
@@ -18,7 +18,6 @@ import mkmusic                                          # noqa: E402
 
 RATE = 44100
 FPS = 17734470 / 20 / (312 * 57)                         # PAL pictures a second
-GATE = 2
 
 
 def frames(notes, data, org):
@@ -26,7 +25,7 @@ def frames(notes, data, org):
     lo, hi = (data[2] | data[3] << 8) - org, (data[4] | data[5] << 8) - org
     out = []
     for n, lb in notes:
-        length, gate = lb & 0x7F, (lb & 0x7F) >> 1 if lb & 0x80 else GATE
+        length, gate = lb & 0x7F, (lb & 0x7F) >> 1 if lb & 0x80 else 0
         hz = mkmusic.TED_HZ / (1024 - (data[lo + n] | (data[hi + n] & 3) << 8)) if n else 0
         for left in range(length, 0, -1):
             # the player: on when read, off when the frames left reach gate

@@ -676,9 +676,11 @@ of its braking table there.
 
 **Music.** The title and the choice of a map play Johann Strauss I's
 *Radetzky March* (1848): the march without its trio, 52 bars, a minim =
-104, looping. The tune as Strauss wrote it (the notes after the flute
-edition at [flutetunes.com](https://www.flutetunes.com/tunes.php?id=364)),
-the grace notes a picture each; under it, on the TED's second voice, a
+107 (a crotchet 14 pictures - at 104 it would be 14.4, the beats 14 and 15
+in turn, and the march would limp), looping. The tune as Strauss wrote it
+(the notes after the flute edition at
+[flutetunes.com](https://www.flutetunes.com/tunes.php?id=364)), the grace
+notes a picture or two each; under it, on the TED's second voice, a
 march's oom-pah - the bass on the beat, a note of the chord after it. A
 map brings its own, as loud as the march. Riesa plays Charles Zeuner's *Rail Road
 Waltz* "for the piano forte" (Boston: Oliver Ditson, 1835, from the scan
@@ -731,9 +733,12 @@ it, a galop's oom-pah.
 
 All are text, [data/music.txt](data/music.txt), made into what the
 player reads by [tools/mkmusic.py](tools/mkmusic.py): notes and lengths in 50ths
-of a second, staccato marked; whatever comes more than once is a pattern,
+of a second, staccato marked. A note sounds to its end and into the next
+one - the voice stays on, only its frequency changes, so there is no gap
+and no click of a voice going off and on - and only a note struck again
+after itself ends two pictures early, to be heard twice. Whatever comes more than once is a pattern,
 put once and played from wherever it is needed - mkmusic.py finds them
-itself (the Barbiere 30 % smaller for it, the march 19 %); each song has its own
+itself (the Barbiere 30 % smaller for it, the march 35 %); each song has its own
 small table of the TED's frequencies, of just the notes it uses. The
 player (music.inc) runs once a picture on the raster interrupt, so the
 tempo never depends on how busy anything is. The march is a file of its
@@ -779,7 +784,14 @@ row in Yape and measures how far each train moves from one to the next:
 how smoothly they run. `tests/loadtime.py` measures how long the disk takes.
 `tests/p4emu_check.py` boots the disk in plus4emu, which emulates the
 1541 down to its mechanics: from `RUN` the music comes after 2.8 seconds,
-the picture after 5, the game is ready after 25. `tests/screenshots.py`
+the picture after 5, the game is ready after 25. `tests/music.py` listens
+there with breakpoints: a tick of the player every 20 ms from the boot
+program to the level, and the TED's sound registers picture for picture
+as the songs' notes say (the title's from the boot program's player
+through the game's, Riesa's); `tests/music.py yape` follows the player's
+place in Yape, its frames in step with the test's. The emulators always
+get a copy of the disk, never the build's own: the game saves its best
+scores on it. `tests/screenshots.py`
 makes this README's pictures there anew. An autopilot (`autopilot_on` in
 train.s) sets routes the way a player would, for the tests: only to the
 platform in the timetable (another may lead nowhere the train has to go

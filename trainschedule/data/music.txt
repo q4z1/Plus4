@@ -16,10 +16,12 @@
 ;                      appended line by line
 ;   NOTE[:LEN[.|~]]    A2 .. B7 with # or b, r = rest; LEN in 50ths of a
 ;                      second, the last one given if left out; a . after it
-;                      plays the note staccato, for half its length, a ~
-;                      tied, to its end (a note falls silent two frames
-;                      before it: a short grace note would be a click and
-;                      a gap). | is a bar line and means nothing. @NAME plays that
+;                      plays the note staccato, for half its length; else
+;                      it sounds to its end, into the next note - but a
+;                      note followed by itself, which ends two frames early
+;                      to be heard twice (a rest of two frames: two bytes
+;                      more), unless a ~ after it ties it to that one.
+;                      | is a bar line and means nothing. @NAME plays that
 ;                      voice's part of a pattern.
 ;
 ; The TED cannot go lower than about A2 (110 Hz). In the game voice 2
@@ -28,50 +30,44 @@
 ; ---- the title and the choice of a map ---------------------------------
 ; Johann Strauss I, Radetzky March, Op. 228 (1848): the march without its
 ; trio - the introduction, the first part, the second, and the first again
-; to its end (D.S. al Fine), 52 bars, a minim = 104. The tune as Strauss
-; wrote it, the grace notes as a picture each; under it a march's oom-pah,
-; the bass on the beat and a note of the chord after it.
+; to its end (D.S. al Fine), 52 bars, a minim = 107 (a crotchet 14
+; pictures: 104 would be 14.4, the beats 14 and 15 in turn - a limp). The
+; tune as Strauss wrote it, the grace notes as a picture or two each; under
+; it a march's oom-pah, the bass on the beat and a note of the chord after it.
 
 song radetzky
 volume 6
-v1 D6:7 D6 D6:15. D6:7 D6 D6:15. F#6:14. E6:15. D6:21. C#6:7. B5:8 A#5:7
-v1 B5:7. C#6 D6:15. E6:14. A5:42. G5:1 F#5:8. F5:7. F#5:13. G5:1 F#5:7. F5:8.
-v1 F#5:12. G5:2 F#5:7. F5 F#5:15. E5:14. D5:13. G5:2 F#5:7. F5 F#5:13. G5:2
-v1 F#5:7. F5 F#5:13. G5:1 F#5:8. F5:7. F#5:14. B5:15. A5:14. A5:7. F#5:8. G5:14.
-v1 B5 A5:15. A5:7. E5 F#5:15. B5:14. A5 A5:8. F#5:7. E5:14. C#6:15 D5:14.
-v1 B5:15 E5:14. A5:7 G#5 A5:8. B5:7. A5 G5 F#5:13. G5:2 F#5:7. F5
-v1 F#5:13. G5:2 F#5:7. F5 F#5:14. E5:15. D5:13. G5:1 F#5:7. F5:8. F#5:12. G5:2
-v1 F#5:7. F5:8. F#5:12. G5:2 F#5:7. F5 F#5:15. B5:14. A5:15. A5:7. F#5 G#5:15.
-v1 F#6:14. E6:43 E6:15. D6:28 C#6:22 B5:7 A5:8. G5:7. F#5 E5 D5:15 D5:14
-v1 D5:13 E6:1 D6:8. C#6:7. D6:13. E6:1 D6:7. C#6:8. D6:12. E6:2 D6:7. C#6:8.
-v1 D6:14. G6 B5:13. E6:2 D6:7. C#6 D6:13. E6:2 D6:7. C#6 D6:13. E6:1
-v1 D6:8. C#6:7. D6:14. F#6:15. A5:14. A4:4~ A5:11. A5:28 G5:15. A4:4~ B5:10. B5:29
-v1 A5:15. F#5:4~ D6:10. C#6:14. C#6:8 B5:7 A5:14. G5:15. B5:14. C#6:7 A5:8 G5:14.
-v1 E5 A5:29 G5:15. A4:4~ B5:10. B5:29 A5:29. C#6:14. C#6:7 A#5:8 B5:14. D6
-v1 C#6:15. C#6:7 A#5 B5:15. D6:14. F#6:15 F#6:7 F#6 F#6:14 F#6:8 F#6:7 F#6:14
-v1 F#6:7 F#6:8 F#6:14 F#6:7 F#6:8 C#6:12 G5:2 F#5:7. F5 F#5:13. G5:2 F#5:7.
-v1 E5 F#5:13. G5:2 F#5:7. F5 F#5:13. G5:1 F#5:8. E5:7. F#5:13. G5:1 F#5:8.
-v1 F5:7. F#5:13. G5:1 F#5:7. F5:8. F#5:14. E5 D5:13. G5:2 F#5:7. F5 F#5:13.
-v1 G5:2 F#5:7. F5 F#5:13. G5:2 F#5:7. F5 F#5:14. B5:15. A5:14. A5:7. F#5:8.
-v1 G5:14. B5:15. A5:14. A5:7. E5 F#5:15. B5:14. A5:15. A5:7. F#5 E5:15. C#6:14
-v1 D5:14. B5:15 E5:14. A5:7 G#5:8 A5:7. B5 A5 G5 F#5:13. G5:2 F#5:7.
-v1 F5 F#5:13. G5:2 F#5:7. F5 F#5:15. E5:14. D5:13. G5:1 F#5:8. F5:7. F#5:13.
-v1 G5:1 F#5:7. F5:8. F#5:12. G5:2 F#5:7. F5:8. F#5:14. B5 A5:15. A5:7. F#5
-v1 G#5:15. F#6:14. E6:43 E6:15. D6:29 C#6:21 B5:7 A5:8. G5:7. F#5 E5 D5:15
-v1 D5:14 D5:29.
-v2 D3:14. A3:15. D3:14. A3:15. D3:14. A3:15. D3:14. A3 E3:15. G#3:14. E3:15. G#3:14. A3:15. C#4:14. A3 C#4:15.
-v2 D3:14. A3:15. D3:14. A3 D3:15. A3:14. D3:15. A3:14. D3:15. A3:14. D3 A3:15. D3:14. A3:15. D3:14. A3:15.
-v2 G3:14. D4 A3:15. C#4:14. D3:15. A3:14. D3 A3:15. A3:14. C#4:15. G3:14. D4:15. A3:14. C#4 A3:15. C#4:14.
-v2 D3:15. A3:14. D3:15. A3:14. D3 A3:15. D3:14. A3:15. D3:14. A3:15. D3:14. A3 D3:15. A3:14. D3:15. A3:14.
-v2 E3:15. G#3:14. A3 C#4:15. A3:14. C#4:15. D3:14. A3 A3:15. C#4:14. A3:15. C#4:14. D3:15. A3:14. D3 A3:15.
-v2 D3:14. A3:15. D3:14. A3:15. G3:14. D4 D3:15. A3:14. D3:15. A3:14. D3 A3:15. D3:14. A3:15. D3:14. A3:15.
-v2 D3:14. A3 A3:15. C#4:14. G3:15. D4:14. D3:15. A3:14. A3 C#4:15. A3:14. C#4:15. A3:14. C#4:15. A3:14. C#4
-v2 A3:15. C#4:14. A3:15. C#4:14. G3:15. D4:14. D3 A3:15. F#3:14. C#4:15. B3:14. F#4 F#3:15. C#4:14. B3:15. F#4:14.
-v2 D3:15. A3:14. D3 A3:15. D3:14. A3:15. D3:14. A3:15. A3:14. C#4 A3:15. C#4:14. D3:15. A3:14. D3 A3:15.
-v2 D3:14. A3:15. D3:14. A3:15. D3:14. A3 D3:15. A3:14. D3:15. A3:14. D3:15. A3:14. D3 A3:15. D3:14. A3:15.
-v2 G3:14. D4:15. A3:14. C#4 D3:15. A3:14. D3:15. A3:14. A3:15. C#4:14. G3 D4:15. A3:14. C#4:15. A3:14. C#4
-v2 D3:15. A3:14. D3:15. A3:14. D3:15. A3:14. D3 A3:15. D3:14. A3:15. D3:14. A3:15. D3:14. A3 D3:15. A3:14.
-v2 E3:15. G#3:14. A3 C#4:15. A3:14. C#4:15. D3:14. A3:15. A3:14. C#4 A3:15. C#4:14. D3:15. A3:14. D3:15. A3:14.
+v1 D6:7 D6 D6:14. D6:7 D6 D6:14. F#6 E6 D6:21. C#6:7. B5:7 A#5 B5:7. C#6
+v1 D6:14. E6 A5:41. G5:1 F#5:7. F5 F#5:13. G5:1 F#5:7. F5 F#5:12. G5:2 F#5:7.
+v1 F5 F#5:14. E5 D5:12. G5:2 F#5:7. F5 F#5:12. G5:2 F#5:7. F5 F#5:13. G5:1
+v1 F#5:7. F5 F#5:14. B5 A5 A5:7. F#5 G5:14. B5 A5 A5:7. E5 F#5:14. B5 A5 A5:7.
+v1 F#5 E5:14. C#6:14 D5:14. B5:14 E5:14. A5:7 G#5 A5:7. B5 A5 G5 F#5:12. G5:2
+v1 F#5:7. F5 F#5:12. G5:2 F#5:7. F5 F#5:14. E5 D5:13. G5:1 F#5:7. F5 F#5:12.
+v1 G5:2 F#5:7. F5 F#5:12. G5:2 F#5:7. F5 F#5:14. B5 A5 A5:7. F#5 G#5:14. F#6
+v1 E6:42 E6:14. D6:28 C#6:21 B5:7 A5:7. G5 F#5 E5 D5:14 D5 D5:13 E6:1 D6:7.
+v1 C#6 D6:13. E6:1 D6:7. C#6 D6:12. E6:2 D6:7. C#6 D6:14. G6 B5:12. E6:2 D6:7.
+v1 C#6 D6:12. E6:2 D6:7. C#6 D6:13. E6:1 D6:7. C#6 D6:14. F#6 A5 A4:4~ A5:10.
+v1 A5:28 G5:14. A4:4~ B5:10. B5:28 A5:14. F#5:4~ D6:10. C#6:14. C#6:7 B5
+v1 A5:14. G5 B5 C#6:7 A5 G5:14. E5 A5:28 G5:14. A4:4~ B5:10. B5:28 A5:28.
+v1 C#6:14. C#6:7 A#5 B5:14. D6 C#6 C#6:7 A#5 B5:14. D6 F#6:14 F#6:7 F#6 F#6:14
+v1 F#6:7 F#6 F#6:14 F#6:7 F#6 F#6:14 F#6:7 F#6 C#6:12 G5:2 F#5:7. F5 F#5:12.
+v1 G5:2 F#5:7. E5 F#5:12. G5:2 F#5:7. F5 F#5:13. G5:1 F#5:7. E5 F#5:13. G5:1
+v1 F#5:7. F5 F#5:13. G5:1 F#5:7. F5 F#5:14. E5 D5:12. G5:2 F#5:7. F5 F#5:12.
+v1 G5:2 F#5:7. F5 F#5:12. G5:2 F#5:7. F5 F#5:14. B5 A5 A5:7. F#5 G5:14. B5 A5
+v1 A5:7. E5 F#5:14. B5 A5 A5:7. F#5 E5:14. C#6:14 D5:14. B5:14 E5:14. A5:7 G#5
+v1 A5:7. B5 A5 G5 F#5:12. G5:2 F#5:7. F5 F#5:12. G5:2 F#5:7. F5 F#5:14. E5
+v1 D5:13. G5:1 F#5:7. F5 F#5:13. G5:1 F#5:7. F5 F#5:12. G5:2 F#5:7. F5 F#5:14.
+v1 B5 A5 A5:7. F#5 G#5:14. F#6 E6:42 E6:14. D6:28 C#6:21 B5:7 A5:7. G5 F#5 E5
+v1 D5:14 D5 D5:28.
+v2 D3:14. A3 D3 A3 D3 A3 D3 A3 E3 G#3 E3 G#3 A3 C#4 A3 C#4 D3 A3 D3 A3 D3 A3
+v2 D3 A3 D3 A3 D3 A3 D3 A3 D3 A3 G3 D4 A3 C#4 D3 A3 D3 A3 A3 C#4 G3 D4 A3 C#4
+v2 A3 C#4 D3 A3 D3 A3 D3 A3 D3 A3 D3 A3 D3 A3 D3 A3 D3 A3 E3 G#3 A3 C#4 A3 C#4
+v2 D3 A3 A3 C#4 A3 C#4 D3 A3 D3 A3 D3 A3 D3 A3 G3 D4 D3 A3 D3 A3 D3 A3 D3 A3
+v2 D3 A3 D3 A3 A3 C#4 G3 D4 D3 A3 A3 C#4 A3 C#4 A3 C#4 A3 C#4 A3 C#4 A3 C#4 G3
+v2 D4 D3 A3 F#3 C#4 B3 F#4 F#3 C#4 B3 F#4 D3 A3 D3 A3 D3 A3 D3 A3 A3 C#4 A3
+v2 C#4 D3 A3 D3 A3 D3 A3 D3 A3 D3 A3 D3 A3 D3 A3 D3 A3 D3 A3 D3 A3 G3 D4 A3
+v2 C#4 D3 A3 D3 A3 A3 C#4 G3 D4 A3 C#4 A3 C#4 D3 A3 D3 A3 D3 A3 D3 A3 D3 A3 D3
+v2 A3 D3 A3 D3 A3 E3 G#3 A3 C#4 A3 C#4 D3 A3 A3 C#4 A3 C#4 D3 A3 D3 A3
 
 ; ---- Riesa ----------------------------------------------------------------
 ; Charles Zeuner, Rail Road Waltz, for the piano forte (Boston: Oliver
@@ -149,14 +145,16 @@ v2 @V1 @V2
 ; cadence, which leads into the theme again as in the overture. 65 bars,
 ; 104 s. Voice 1 the violins (the cellos' answer an octave up, the flutes'
 ; and oboes' tune in the crescendo), voice 2 the cellos and basses, the
-; basses an octave up where the TED cannot go so low.
+; basses an octave up where the TED cannot go so low. The crescendo's
+; repeated quavers staccato, as the strings play them (and as notes struck
+; again they would cost a rest each, more than the song's room).
 
 song barbiere
 volume 6
 v1 r:50 B5:10. B5:10. B5:10. C6:10 B5:10 r:40 B5:10. B5:10. C6:10 B5:10 r:30
 v1 B5:10. B5:10. B5:10. C6:10 D6:3~ C6:2 B5:5 r:10 A5:10. A5:10 B5:3~ A5:2
 v1 G5:5 r:10 F#5:10. G5:5 r:5 E5:10. E5:30 G5:10. G5:10. G5:10. F#5:10 E5:20.
-v1 G5:10. F#5:10 E5:20. G5:10. B5:10 F#5:10. F#5:30. F#5:10. G5:10. A5:10. A5:10 G5:10
+v1 G5:10. F#5:10 E5:20. G5:10. B5:10 F#5:10. F#5:30. F#5:10. G5:10. A5:10. A5:10 G5:10.
 v1 G5:3~ F#5:2 E5:15 E5:3~ D5:2 C5:15 C5:3~ B4:2 A#4:15 B4:20 B4:30 E5:10.
 v1 D5:10. C5:5 r:25 B4:30 E5:10. D5:10. C5:5 r:25 D5:10. C5:10. B4:10. E5:10.
 v1 D5:10. C5:5 r:25 C5:3~ B4:2 A4:15 B4:3~ A4:2 G4:15 A4:3~ G4:2 F#4:10
@@ -169,19 +167,19 @@ v1 A4:2 B4:15 B4:3~ A4:2 G4:15 F#4:3~ G4:2 A4:15 A4:3~ G4:2 F#4:15 A5:10.
 v1 G5:10. F#5:10. F5:10. E5:10. D#5:10. D5:10. C#5:10. C5:10. B4:10. A#4:10. A4:10. G#4:10.
 v1 G4:10. F#4:10. E4:10. D4:5 r:75 G5:40 A5:20 B5:20. G5:40 A5:20 B5:20 D6:40
 v1 C6:20 B5:20 A#5:20 B5:20 A5:20 B5:20 B5:40 C6:20 D6:20 B5:40 C6:20 D6:20
-v1 F#6:40 E6:20 D6:20 C#6:20 D6:20 C6:20 D6:20 B4:10 B4:10 B4:10 B4:10 B4:10
-v1 B4:10 C5:5 B4:5 A4:5 B4:5 C5:10 C5:10 C5:10 C5:10 C5:10 C5:10 D5:5
-v1 C5:5 B4:5 C5:5 D5:10 D5:10 D5:10 D5:10 D5:15 E5:3~ F#5:2 G5:10 G5:10.
-v1 G5:10 F#5:10. F#5:10 E5:10. E5:10 D5:10. D5:10 C5:10. B4:10 G5:10 G5:10 G5:10
-v1 G5:10 G5:10 A5:5 G5:5 F#5:5 G5:5 A5:10 A5:10 A5:10 A5:10 A5:10 A5:10
-v1 B5:5 A5:5 G5:5 A5:5 B5:10 B5:10 B5:10 B5:10 B5:15 C6:3~ D6:2 E6:10
-v1 E6:10. E6:10 D6:10. D6:10 C6:10. C6:10 B5:10. B5:10 A5:10. B5:10 B5:10 B5:10
-v1 B5:10 B5:10 B5:10 C6:5 B5:5 A5:5 B5:5 C6:10 C6:10 C6:10 C6:10 C6:10
-v1 C6:10 D6:5 C6:5 B5:5 C6:5 D6:10 D6:10 D6:10 D6:10 D6:15 E6:3~ F#6:2
-v1 G6:10 G6:10. G6:10 F#6:10. F#6:10 E6:10. E6:10 D6:10. D6:10 C6:10. B5:15 D6:1
-v1 E6:2 F#6:2 G6:10 G6:10. F#6:10. E6:10. D6:10. C6:10. B5:15 D6:1 E6:2 F#6:2
-v1 G6:10 G6:10. F#6:10. E6:10. D6:10. C6:10. B5:15 D6:1 E6:2 F#6:2 G6:10 G6:10.
-v1 F#6:10. E6:10. D6:10. C6:10. B5:15 D6:1 E6:2 F#6:2 G6:10 G6:10. F#6:10. E6:10.
+v1 F#6:40 E6:20 D6:20 C#6:20 D6:20 C6:20 D6:20 B4:10. B4:10. B4:10. B4:10. B4:10.
+v1 B4:10 C5:5 B4:5 A4:5 B4:5 C5:10. C5:10. C5:10. C5:10. C5:10. C5:10 D5:5
+v1 C5:5 B4:5 C5:5 D5:10. D5:10. D5:10. D5:10. D5:15 E5:3~ F#5:2 G5:10. G5:10.
+v1 G5:10 F#5:10. F#5:10 E5:10. E5:10 D5:10. D5:10 C5:10. B4:10 G5:10. G5:10. G5:10.
+v1 G5:10. G5:10 A5:5 G5:5 F#5:5 G5:5 A5:10. A5:10. A5:10. A5:10. A5:10. A5:10
+v1 B5:5 A5:5 G5:5 A5:5 B5:10. B5:10. B5:10. B5:10. B5:15 C6:3~ D6:2 E6:10.
+v1 E6:10. E6:10 D6:10. D6:10 C6:10. C6:10 B5:10. B5:10 A5:10. B5:10. B5:10. B5:10.
+v1 B5:10. B5:10. B5:10 C6:5 B5:5 A5:5 B5:5 C6:10. C6:10. C6:10. C6:10. C6:10.
+v1 C6:10 D6:5 C6:5 B5:5 C6:5 D6:10. D6:10. D6:10. D6:10. D6:15 E6:3~ F#6:2
+v1 G6:10. G6:10. G6:10 F#6:10. F#6:10 E6:10. E6:10 D6:10. D6:10 C6:10. B5:15 D6:1
+v1 E6:2 F#6:2 G6:10. G6:10. F#6:10. E6:10. D6:10. C6:10. B5:15 D6:1 E6:2 F#6:2
+v1 G6:10. G6:10. F#6:10. E6:10. D6:10. C6:10. B5:15 D6:1 E6:2 F#6:2 G6:10. G6:10.
+v1 F#6:10. E6:10. D6:10. C6:10. B5:15 D6:1 E6:2 F#6:2 G6:10. G6:10. F#6:10. E6:10.
 v1 D6:10. C6:10. B5:5 B5:5 B5:5 B5:5 B5:5 B5:5 B5:5 B5:5 B5:5 B5:5
 v1 B5:5 B5:5 B5:5 B5:5 B5:5 B5:5 C6:5 C6:5 C6:5 C6:5 C6:5 C6:5
 v1 C6:5 C6:5 C6:5 C6:5 C6:5 C6:5 C6:5 C6:5 C6:5 C6:5 C#6:5 C#6:5

@@ -87,8 +87,12 @@ _eng_keepirq: .res 1            ; 1: eng_blank leaves the interrupt on (the
         .segment "STKBSS"       ; (trainschedule.cfg)
 mstate:     .res 24             ; the music player's place (music.inc)
 _mus_song:  .res 2              ; the song playing, 0: none
+            .res 1              ; (free: mus_sfx was here)
+        .segment "TOPBSS"       ; (cleared at the start, as STKBSS is not)
 mus_sfx:    .res 1              ; frames left of a sound effect's step on
-                                ; voice 2, 0: none playing
+                                ; voice 2, 0: none playing (left as the RAM
+                                ; was, it held the title's voice 2 back for
+                                ; seconds, then played what it pointed at)
         .bss
 _dbg_keys:  .res 1              ; for the tests: keys held as if pressed
 _dbg_n:     .res 1              ; and pictures a turn of the loop, if not 0

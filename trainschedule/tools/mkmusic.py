@@ -12,9 +12,10 @@ The song:
   the tables: one entry for each note the song uses (the first unused:
   0 is a rest)
   each voice: a note (its number in the tables; 0 a rest) and its length
-  in frames (bit 7: staccato, sounding for half of it; a tied note is
-  several of at most two frames, which the player never silences early);
-  $FE and an address
+  in frames (bit 7: staccato, sounding for half of it; else to its end,
+  into the next note without a gap - a note followed by itself gets a
+  rest of REST frames from its end, so it is heard twice; tied, it does
+  not); $FE and an address
   plays a pattern there (which ends with $FD) and goes on after it; $FF
   ends the voice: from its start again.
 
@@ -28,6 +29,7 @@ import re
 import sys
 
 NOTE_BASE = 48                              # C3: MIDI 48
+REST = 2                                    # frames between a note and itself
 TED_HZ = 17734470 / 160                     # PAL: the TED's sound clock
 
 
@@ -112,20 +114,31 @@ def assemble(song, name, org):
         regs.append(reg)
 
     def flat(events, v):
-        """a voice's notes, its patterns played out: (byte, byte) each"""
+        """a voice's notes, its patterns played out"""
         out = []
         for e in events:
-            if e[0] == 'call':
-                out += flat(pats[e[1]][v], v)
-                continue
-            # tied: as notes of two frames, which the player never
-            # silences (GATE), so it sounds to its end
-            parts = [2] * (e[2] // 2) + [1] * (e[2] % 2) if e[4] else [e[2]]
-            for f in parts:
-                out.append((index[e[1]] if e[1] else 0, f | (0x80 if e[3] else 0)))
+            out += flat(pats[e[1]][v], v) if e[0] == 'call' else [e]
         return out
 
-    voices = [flat(song[v], v) for v in ('v1', 'v2')]
+    def articulate(notes):
+        """the notes as bytes (two each): a note sounds into the next one,
+        but one followed by itself (the song's last by its first too) ends
+        REST frames early, a rest after it - unless it is tied to it. (A
+        note half of which is REST is that already as staccato: no rest.)"""
+        out = []
+        for i, (_, m, length, stacc, tied) in enumerate(notes):
+            nxt = notes[(i + 1) % len(notes)][1]
+            parts = [(m, length, stacc)]
+            if m and m == nxt and not (stacc or tied) and length > REST:
+                if length >> 1 == REST:
+                    parts = [(m, length, True)]
+                else:
+                    parts = [(m, length - REST, False), (0, REST, False)]
+            for n, f, st in parts:
+                out.append((index[n] if n else 0, f | (0x80 if st else 0)))
+        return out
+
+    voices = [articulate(flat(song[v], v)) for v in ('v1', 'v2')]
     mains, parts = patterns(voices)
     # the voices, then the patterns (both voices' calls may share one):
     # twice, the first time to learn where the patterns are
