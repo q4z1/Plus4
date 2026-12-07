@@ -74,7 +74,7 @@ def main():
         p.run_for(1.5)
         shot('maps.png')
         cm_sel = p.lab['cm_sel']                 # up to the bulb, its page
-        while p.mem(cm_sel)[0] != 255:
+        while p.mem(cm_sel)[0] != 254:          # (SEL_BULB; the speaker 255)
             p.set('dbg_keys', 1)
             p.run_for(0.2)
             p.set('dbg_keys', 0)

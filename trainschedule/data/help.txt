@@ -57,7 +57,7 @@ Slower
 Leave the map (it asks first)
 :  [FIRE]+[LEFT] AT PAUSE  [L]
 Music off and on
-:  [LEFT] [RIGHT] IN THE MAPS  [F1]
+:  THE SPEAKER, [FIRE]  [F1]
 At the end: again, or another map
 :  [LEFT] [RIGHT], [FIRE]  [L]
 This page

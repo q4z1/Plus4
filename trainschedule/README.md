@@ -219,13 +219,14 @@ Falls N.S. Smith's *C.P.R. Lancers*, Copenhagen Lumbye's *Copenhagen
 Steam Railway Galop*.
 A train coming to a stand at its platform squeals on its brakes and lets
 off steam; one leaving whistles and puffs away.
-`F1` turns the music off, and on again, wherever the game is; with the
-joystick it is left or right in the choice of a map, which shows which it
-is.
+`F1` turns the music off, and on again, wherever the game is. In the
+choice of a map a speaker below the bulb shows which it is - struck
+through when the music is off; with the joystick, up to it and fire (or
+left or right anywhere in the choice).
 
 **How to play.** A bulb glows at the top right of the choice of a map,
-hopping now and then, until it has been read: up from the first map, then
-fire - or the Plus/4's `Help` key - opens a page with how the game is
+hopping now and then, until it has been read: up from the first map past
+the speaker, then fire - or the Plus/4's `Help` key - opens a page with how the game is
 played and every key and joystick move. It is a small book like the board
 in the game, longer than the screen: the stick scrolls it by the pixel,
 faster the longer it is held, and lets it run out when let go. Fire closes
@@ -274,8 +275,8 @@ is.
 | Leave the map: it asks first, then play on, again or another map | fire + left at pause | `-` at pause, or `L` |
 | Title picture: on | fire | `Space` or `Return` |
 | Choose a map | up / down, then fire | cursor keys, `Space` or `Return` |
-| Music off / on | left / right in the choice of a map | `F1`, anywhere |
-| How to play, all the keys | up to the bulb, fire | `Help`, in the choice of a map |
+| Music off / on | up to the speaker, fire (or left / right) in the choice of a map | `F1`, anywhere |
+| How to play, all the keys | up to the bulb (above the speaker), fire | `Help`, in the choice of a map |
 | Read on, close it | up / down; fire | cursor keys; `Space`, `Return`, `Esc` or `Help` |
 | At the end: play again or another map | left / right, then fire | the same, or `L` for another |
 
@@ -358,7 +359,7 @@ left stick and A button are the joystick). On the disk:
 | `game` | the game, packed by exomizer: it unpacks itself |
 | `title.b`, `title.m` | the title picture, packed: the bitmap and its colours |
 | `music` | the title's music: the Radetzky March |
-| `maps` | the catalogue: each map's name and how hard it is, a line about it, its facts; and most of the best scores' code |
+| `maps` | the catalogue: each map's name and how hard it is, a line about it, its facts; and most of the best scores' code, and the speaker in the choice of a map |
 | `help` | the choice of a map and the page of help, packed: loaded before the choice |
 | `map1`, `map2` ... | a map each: its music, its track and its timetable |
 | `scores` | the page of a map's best scores, and saving them: loaded only for it |
@@ -368,11 +369,11 @@ The maps are text, in [data/](data/), made into these files by
 [tools/mklevel.py](tools/mklevel.py) along with the pixel tables the
 characters are drawn from. So is the page of help,
 [data/help.txt](data/help.txt), by [tools/mkhelp.py](tools/mkhelp.py),
-with the bulb. The choice of a map and that page are an overlay
+with the bulb and the speaker. The choice of a map and that page are an overlay
 ([help.s](help.s), part of [front.s](front.s)): outside a level the
 memory of the map's song and the switches' bands is free, and the
 overlay is loaded there - on the title already, while it says "loading",
-with the fast loader. The title picture is a PNG,
+with the fast loader. It is full: the speaker comes with the catalogue. The title picture is a PNG,
 [data/start.png](data/start.png), made into the TED's bitmap by
 [tools/mkpicture.py](tools/mkpicture.py). The station signs' letters and
 the flap digits are drawn, pixel by pixel, in

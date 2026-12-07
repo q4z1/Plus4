@@ -183,7 +183,7 @@ star:   lda #' '
         rts
 
 ; sc_best: row Y below the choice - map X's best score and its name; blank
-; for none (and for X 128 on: the bulb chosen)
+; for none (and for X 128 on: the bulb or the speaker chosen)
 sc_best:
         stx n
         lda #COL_DIM

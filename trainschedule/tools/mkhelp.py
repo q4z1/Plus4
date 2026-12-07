@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """mkhelp.py <help.txt> <out.s>: the page of help (help.s) and the bulb that
-opens it, as ca65 source for the overlay (segment OVLDATA).
+opens it, as ca65 source for the overlay (segment OVLDATA); and the
+speaker below the bulb, for the catalogue's file (segment SCORES).
 
 The page is drawn in the TED's extended colour mode: a character's top two
 bits choose its background - 0 black (outside the page), 1 the paper, 2 a
@@ -16,6 +17,10 @@ codes as the row has (the rest is paper). A heading's row is its band.
   bulb_lit, bulb_dim
                 the bulb, 24 x BULB_H pixels: 3 bytes a pixel row, lit
                 (with its rays) and once the page has been read
+  spk_on, spk_off
+                the speaker, its 3 x 3 characters as the font has them
+                (72 bytes: the top row's three, then the middle's...): the
+                music on, and off - struck through
 """
 import re
 import sys
@@ -161,6 +166,46 @@ def bulb():
     return lit, dim
 
 
+# The speaker: its box and cone, two waves. Off, a stroke runs through it
+# from the top left to the bottom right, a pixel cleared either side of it.
+SPEAKER = [
+    "..........##............",
+    ".........###.......#....",
+    "........####...#....#...",
+    ".......#####....#....#..",
+    "..##########.....#...#..",
+    "..##########.....#....#.",
+    "..##########.....#....#.",
+    "..##########.....#....#.",
+    "..##########.....#...#..",
+    ".......#####....#....#..",
+    "........####...#....#...",
+    ".........###.......#....",
+    "..........##............",
+]
+SPK_TOP = 5                     # its top in its 24 pixel rows: centred on
+                                # the middle row, where its mark is
+
+
+def speaker():
+    on = [[False] * 24 for _ in range(24)]
+    for y, row in enumerate(SPEAKER):
+        on[SPK_TOP + y] = [c == '#' for c in row]
+    off = [r[:] for r in on]
+    for y in range(len(SPEAKER)):
+        r = off[SPK_TOP + y]
+        for x, v in ((2 * y - 2, False), (2 * y + 1, False), (2 * y - 1, True), (2 * y, True)):
+            if 0 <= x < 24:
+                r[x] = v
+    return on, off
+
+
+def glyphs(img):
+    """24 x 24 pixels as 3 x 3 characters, 8 bytes each, row by row"""
+    rows = rows_bytes(img)
+    return [rows[(cy * 8 + y) * 3 + cx] for cy in range(3) for cx in range(3) for y in range(8)]
+
+
 def rows_bytes(img):
     out = []
     for r in img:
@@ -206,6 +251,12 @@ def main():
             bs = rows_bytes(img)
             for i in range(0, len(bs), 12):
                 f.write("        .byte %s\n" % ", ".join("$%02X" % v for v in bs[i:i + 12]))
+        f.write('        .export spk_on, spk_off\n        .segment "SCORES"\n')
+        for name, img in zip(("spk_on", "spk_off"), speaker()):
+            f.write("%s:\n" % name)
+            bs = glyphs(img)
+            for i in range(0, len(bs), 8):
+                f.write("        .byte %s\n" % ", ".join("$%02X" % v for v in bs[i:i + 8]))
     size = sum(1 + (1 + len(packed(k, c)) if k in (K_TEXT, K_HEAD) else 0) for k, c in rows)
     print(f"help: {len(rows)} rows, {size} bytes")
 

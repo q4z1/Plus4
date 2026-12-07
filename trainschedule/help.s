@@ -23,14 +23,20 @@
 ; Extended colour: a character's top two bits choose its background -
 ; black, the paper, a heading's band, a key's cap - and its glyph is one of
 ; the font's first 64; one ink for all.
+;
+; Below the bulb, the speaker: the music on or off (struck through). Up
+; from the first map chooses it, up again the bulb; fire on it turns the
+; music off or on (front.s, choice). Not in the overlay, which is full:
+; with the best scores' code in the catalogue's file (trainschedule.cfg:
+; SCO), there whenever the choice is.
 
         .include "game.inc"
 
-        .export help_hits, bulb_place
+        .export help_hits, bulb_place, spk_draw
 
         .import _frames, _keys, _kheld2, _eng_hits, _eng_hits2
-        .import cm_sel, show_maps, help_read
-        .import help_doc, bulb_lit, bulb_dim
+        .import cm_sel, help_read
+        .import help_doc, bulb_lit, bulb_dim, spk_on, spk_off, _mus_off
         .importzp HELP_ROWS, BULB_H
 
 TED_SCROLLY = $FF06
@@ -78,6 +84,13 @@ BULB_ROW  = 0
 BULB_GLYPH = CH_FONT + BULB_CODE * 8
 COL_LIT   = $77
 COL_OUT   = $41
+
+SPK_CODE  = 79                  ; the speaker's characters, 3 by 3
+SPK_COL   = BULB_COL            ; below the bulb (its mark in row 4)
+SPK_ROW   = 3
+SPK_GLYPH = CH_FONT + SPK_CODE * 8
+COL_SPK_ON  = COL_HUD
+COL_SPK_OFF = COL_OUT
 
         .segment "GAMEZP": zeropage
 hs:     .res 2                  ; doc_make's: from, to
@@ -254,31 +267,19 @@ bd2:    lda bulb_lit+2,x
         rts
 
 ; help_hits: the keys of the choice (A, from eng_hits) through the bulb
-; first: up from the first map chooses it, fire on it, or Help, opens the
-; page. What is left for the choice comes back in A.
+; first: fire on it (cm_sel SEL_BULB), or Help, opens the page. What is
+; left for the choice comes back in A.
 help_hits:
         sta hh
         jsr bulb_tick
         jsr help_key
         bne @open
         lda cm_sel
-        bpl @maps
+        cmp #SEL_BULB
+        bne @out
         lda hh
         and #K_FIRE
         bne @open
-        lda hh
-        and #<~K_UP
-        rts
-@maps:  bne @out                ; (not the first)
-        lda hh
-        and #K_UP
-        beq @out
-        lda #255
-        sta cm_sel
-        jsr show_maps
-        lda hh
-        and #<~K_UP
-        rts
 @out:   lda hh
         rts
 @open:  jsr page
@@ -294,6 +295,56 @@ help_key:
         stx hl_prev
         and hl_prev
         rts
+
+; ---- the speaker -------------------------------------------------------------
+        .segment "SCORES"       ; (see above)
+
+; spk_draw: the speaker as the music is, its characters and their colour
+; put too - while the beam is not on it, its glyphs a byte each, written
+; once
+spk_draw:
+        ldx #2
+:
+.repeat 3, R
+        txa
+        clc
+        adc #SPK_CODE + R * 3
+        sta $F400 + (SPK_ROW + R) * 40 + SPK_COL,x
+.endrepeat
+        dex
+        bpl :-
+:       lda TED_RHI             ; lines 56-239: below it, above the blank
+        lsr a
+        bcs :-
+        lda TED_RLO
+        cmp #56
+        bcc :-
+        cmp #240
+        bcs :-
+        ldx #9 * 8 - 1
+        lda _mus_off
+        bne @off
+:       lda spk_on,x
+        sta SPK_GLYPH,x
+        dex
+        bpl :-
+        lda #COL_SPK_ON
+        bne @col
+@off:   lda spk_off,x
+        sta SPK_GLYPH,x
+        dex
+        bpl @off
+        lda #COL_SPK_OFF
+@col:   ldx #2
+:
+.repeat 3, R
+        sta $F000 + (SPK_ROW + R) * 40 + SPK_COL,x
+.endrepeat
+        dex
+        bpl :-
+        rts
+
+        .segment "OVLCODE"
 
 ; ---- the page ----------------------------------------------------------------
 

@@ -39,7 +39,7 @@
         .import _eng_keepirq, _mus_start, _mus_quiet, _mus_song, _mus_off
         .import _mus_toggle, _unpack, _unp_dst, _scrn, _colr, _ptr_on
         .import _tk_start, _tk_on, _eng_choice, _eng_loading, _eng_clear
-        .import help_hits, bulb_place
+        .import help_hits, bulb_place, spk_draw
         .import sc_init, sc_page, sc_stars, sc_best
 
 SCRATCH = $E000                 ; packed files, 3 KB: the trains' rings and
@@ -122,7 +122,9 @@ lock_shut:  .byte LOCK_CODE + 2, LOCK_CODE + 3, 0
 lock_open:  .byte LOCK_CODE + 4, LOCK_CODE + 5, 0
 help_t1:    .byte "HOW TO PLAY, AND ALL THE KEYS", 0
 help_t2:    .byte "FIRE TO READ IT - OR PRESS HELP", 0
-music_t:    .byte "< MUSIC ON  >  F1", 0
+        .segment "SCORES"       ; (the overlay is full: spk_about)
+spk_t1:     .byte "THE MUSIC, OFF OR ON", 0
+spk_t2:     .byte "FIRE TO SWITCH IT - OR PRESS F1", 0
 .repeat 26, I
         .charmap $41 + I, $41 + I
 .endrepeat
@@ -424,16 +426,23 @@ put_text:
         jmp put_row
 
 ; show_maps: the list, the one chosen (cm_sel) marked, a lock by each,
-; shut or open, and about the one chosen - or the bulb (cm_sel 255), the
-; mark beside it
+; shut or open, and about the one chosen - or the bulb or the speaker
+; (SEL_BULB, SEL_SPK), the mark beside it
 show_maps:
         lda #32
-        ldx cm_sel
-        bpl :+
-        lda #$3E                ; >
+        ldx #32
+        ldy cm_sel
+        iny                     ; SEL_SPK
+        bne :+
+        ldx #$3E                ; >
+:       iny                     ; SEL_BULB
+        bne :+
+        lda #$3E
 :       sta $F400 + 1 * 40 + BULB_MARK
+        stx $F400 + 4 * 40 + BULB_MARK
         lda #COL_HUD
         sta $F000 + 1 * 40 + BULB_MARK
+        sta $F000 + 4 * 40 + BULB_MARK
         lda #0
         sta cm_i
 @map:   lda cm_i
@@ -509,6 +518,10 @@ show_maps:
         jsr sc_best
         ldx cm_sel
         bpl @map1
+        inx                     ; SEL_BULB, else SEL_SPK
+        bne :+
+        jmp spk_about
+:
         lda #<help_t1
         sta fp1
         lda #>help_t1
@@ -545,25 +558,23 @@ show_maps:
         lda #COL_LATE
         jmp put_text
 
-; the music, on or off: left and right turn it (and F1, anywhere) - below
-; the best score
-show_music:
-        ldx #14                 ; N
-        ldy #32
-        lda _mus_off
-        beq :+
-        ldx #6                  ; F
-        ldy #6
-:       stx music_t+9
-        sty music_t+10
+        .segment "SCORES"       ; (the overlay is full)
+; spk_about: below the list, about the speaker
+spk_about:
+        lda #<spk_t1
+        sta fp1
+        lda #>spk_t1
+        sta fp1+1
+        ldy #20
+        lda #COL_LABEL
+        jsr put_text
+        lda #<spk_t2
+        sta fp1
+        lda #>spk_t2
+        sta fp1+1
+        ldy #21
         lda #COL_DIM
-        sta _txt_col
-        lda #11
-        sta cm_k
-        ldy #23
-        lda #<music_t
-        ldx #>music_t
-        jmp put_at
+        jmp put_text
 
         .code
 ; catalogue: the catalogue off the disk (to SCRATCH): nmaps, and each
@@ -663,7 +674,8 @@ choice_screen:
 ; choice: the choice itself (choose_map). Drawn on the second screen while
 ; the title (or the screen off) is still shown, and then shown in one go,
 ; the ticker running on through it; a locked map cannot be taken. Above
-; the first map, the bulb: the page of help (help.s).
+; the first map, the speaker - the music off or on - and above it the bulb:
+; the page of help (help.s).
 choice: lda _tk_on
         bne :+
         jsr _tk_start
@@ -704,33 +716,44 @@ choice: lda _tk_on
         jsr help_hits           ; (the bulb's, and the page's)
         sta cm_h
         and #K_LEFT | K_RIGHT
+        bne @tog
+        lda cm_sel              ; fire on the speaker (left and right
+                                ; anywhere, F1 too: the speaker shows it)
+        cmp #SEL_SPK
+        bne :+
+        lda cm_h
+        and #K_FIRE
         beq :+
-        jsr _mus_toggle
+@tog:   jsr _mus_toggle
 :       lda _mus_off
         cmp cm_m
         beq :+
         sta cm_m
-        jsr show_music
+        jsr spk_draw
 :       lda cm_h
         and #K_DOWN
         beq :+
-        ldx cm_sel
+        ldx cm_sel              ; (SEL_BULB, SEL_SPK, the maps)
         inx
         cpx cm_n
-        bcs :+
-        stx cm_sel
+        bcc @down
+        cpx #SEL_SPK
+        bne :+
+@down:  stx cm_sel
         jsr show_maps
 :       lda cm_h
         and #K_UP
         beq :+
         lda cm_sel
+        cmp #SEL_BULB
         beq :+
         dec cm_sel
         jsr show_maps
 :       lda cm_h
         and #K_FIRE
         beq @loop
-        ldx cm_sel
+        ldx cm_sel              ; (not a map: done above)
+        bmi @loop
         jsr is_open
         beq @loop
         ldx cm_sel

@@ -158,13 +158,18 @@ K_LEVEL     = 128               ; L
 ; The ticker runs through both (engine.s): its strip is row 24 of the
 ; title's bitmap, and characters TK_CODE.. of the choice's, which are at
 ; $D800 - the ROM's upper case (0-63), the locks (LOCK_CODE: the body,
-; then its top shut, then open), the strip (192-231).
+; then its top shut, then open), the bulb (70-78) and the speaker (79-87)
+; (help.s), the strip (192-231).
 TK_STRIP    = $DE00
 TK_CODE     = 192
 TK_COL      = $61
 LOCK_CODE   = 64
 COL_LOCK    = $57               ; the body: gold
 COL_SHACKLE = $51               ; its shackle: grey
+; the choice's cm_sel (front.s): a map, 0 on - or above the first, the
+; speaker, above it the bulb (help.s); up is one less, down one more
+SEL_BULB    = 254
+SEL_SPK     = 255
 
 ; ---- the best scores (scores.s) --------------------------------------------
 ; Five a map, for the seven maps the list can have, kept in the cassette
