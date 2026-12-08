@@ -22,7 +22,7 @@ feel like.
 
 ![The title](screenshots/title.png) ![The kick-off](screenshots/kickoff.png)
 
-The trailer, every move in training: [Simple Soccer - The Moves](https://www.youtube.com/watch?v=ZKL9SXwIObI)
+The trailer: [Simple Soccer - a new football game for the Commodore Plus/4](https://www.youtube.com/watch?v=sYyw2a6wCbo)
 on YouTube (made by `tests/trailer.py`).
 
 ## Controls
