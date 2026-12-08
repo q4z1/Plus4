@@ -98,8 +98,8 @@ files in `data/`.
 
 ## The disk
 
-The game comes on a disk, `simple-soccer.d64`: `LOAD"*",8,1` and `RUN`
-(or `LOAD"SIMPLE SOCCER",8`). The first program, the boot (`boot.s`),
+The game comes on a disk, `simple-soccer.d64`: `DLOAD"SIMPLE SOCCER"`
+and `RUN` (or `LOAD"*",8,1` and `RUN`). The first program, the boot (`boot.s`),
 puts up its loading screen at once - the name as the title shows it, in
 the same place, a football turning, and "LOADING" with its dots swelling and fading in the name's colours - and keeps it going while it loads the
 flags and the game, and while it unpacks the game (packed by ZX0,
