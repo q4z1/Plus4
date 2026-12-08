@@ -80,6 +80,13 @@ and crashed in Yape and plus4emu). Test in plus4emu and Yape at least.
 - Snow: `P4emu.snow()` - pixels of `$7F` in the last picture; no picture of
   ours has that colour, so any is snow. Only plus4emu (and the real TED) show
   it; write colour registers in the right border of the line before.
+- **Lines per frame** (a real TV loses its hold on a frame that is not 312
+  lines long - Luca's "the screen goes crazy", which no emulator's picture
+  shows): count the video decoder's line callbacks between two frame
+  callbacks (Simple Soccer `tests/leaguesync.py`). To find who moved the
+  raster counter, run in slices of 4 us and print
+  `Plus4VM_GetVideoPositionY` where it does not go up by one, with the PC
+  (`TRACE=n`). A counter past 311 runs on to 511 before the frame ends.
 - Record sound: `Plus4VM_SetAudioOutputCallback` + `SetAudioSampleRate` +
   `SetEnableAudioOutput(vm, 1)`; samples come stereo-interleaved. Good for
   A/B listening of a change from the real chip's side (build the old version
@@ -145,6 +152,12 @@ and crashed in Yape and plus4emu). Test in plus4emu and Yape at least.
   failure can be had again.
 - **The autopilot** plays every map to its full score: proof that the
   timetables can be kept, and the base for long checked runs.
+- **Interrupts that come late**: an `php` ... `plp` around a routine that
+  ends with `cli` gives the I flag back as it was before - set, the frame's
+  raster interrupt waits till the next `cli`, and a handler that tells its
+  lines apart by `$FF1D` alone (8 bits) takes line 304 for 48. Check the
+  frames' lines on every way into a part (from the title, from a page, a
+  saved game taken up), not only the usual one.
 - **Same cost**: when bytes are saved, measure old against new (`work3.py`
   seeds 3 and 5); +100 cycles with the same hash is usually a table that moved
   over a page boundary - pad the saved bytes back to check, then put such tables

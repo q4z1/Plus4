@@ -947,7 +947,17 @@ only at the next one: the title's lower half on the grass's colour, a
 flash at each kick-off). While the match is saved and while it is loaded
 back the loading screen's football turns on, its dots with it - it
 stood still for those seconds, some 13 on a 1541 (Luca); the test
-checks that it never stands while it is on the screen.
+checks that it never stands while it is on the screen. A league's match
+started from its page made the screen roll for a moment on real hardware
+(Luca: "the screen literally goes crazy"): the title goes straight on to
+the match there, without its music, so the interrupts were still off -
+and main's `plp` after `eng_init` (it keeps the carry of `resume`) put
+them off again. The match's set-up ran on, the interrupt of line 205
+came only at line 304, read the counter's low byte, 48, as the cut's line
+and moved it on by 16 - past the frame's end at 311, five frames of 344 to
+354 lines. A `cli` after the `plp` now. `tests/leaguesync.py` counts the
+lines of each frame in plus4emu from the page's PLAY on (`match`: from
+the title, `resume`: a saved match taken up).
 
 ## The title's music
 

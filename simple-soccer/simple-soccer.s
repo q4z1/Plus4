@@ -169,9 +169,19 @@ main:
         jsr squares             ; (their places may have held the save)
         jsr eng_init
         plp
+        cli                     ; (plp gave I back as before eng_init: set
+                                ; on a league's match, the title straight
+                                ; to chosen - play_init ran with it, the
+                                ; interrupt of line 205 came at 304, which
+                                ; it took for the cut's: no frame's end
+                                ; till 511, Luca's "screen goes crazy")
         bcc @new
         jsr pause               ; (a saved match taken up: its pause page
-        jmp @on                 ; first, fire to go on - Luca)
+        bcs @on                 ; first, fire to go on - Luca; C set: it
+                                ; ends with eng_init's, whose lsr of 1 sets
+                                ; it - a byte for the cli, the code after
+                                ; where it was: else five branches' places
+                                ; over a page, 69 cycles a turn)
 @new:   jsr play_init
         ldx #0                  ; an order to sort from (none in it yet)
         stx vis_n

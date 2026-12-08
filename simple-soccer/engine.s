@@ -272,7 +272,9 @@ eng_init:
 :       lda #1
         sta b_next,x
         lsr a                   ; (nothing given back, no figures listed:
-        sta fl_n,x              ; a saved match's are old, pause.s)
+        sta fl_n,x              ; a saved match's are old, pause.s; C set
+                                ; from here to the rts: main's bcs after
+                                ; pause counts on it)
         sta b_nlist,x
         lda #$FF
         sta b_col,x
