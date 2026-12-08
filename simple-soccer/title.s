@@ -756,7 +756,10 @@ show_values:
 @forms: ldx #0                  ; (X: the home line's place, the away's
         ldy t_form              ; 40 on)
         jsr @name
-        ldx #40
+        lda t_shown             ; (a league of one: the home team's only,
+        bne :+                  ; m_set)
+        rts
+:       ldx #40
         ldy t_form + 1
 @name:  tya                     ; (its name: FORM_W letters)
         asl a
@@ -773,6 +776,17 @@ show_values:
         dec t_i
         bne :-
         rts
+
+; m_set: X the four lines' set - t_page's, but 2 for the second page in a
+; league of one: only the player's team there (look), so only its
+; formation, FORMATION, the line under it empty - the computer's teams
+; play their own (cup.s side), an AWAY FORMATION changed nothing (Luca)
+m_set:  ldx t_page
+        beq :+
+        lda t_shown
+        bne :+
+        inx
+:       rts
 
 ; put_mode: name A of modes (MODE_W letters) on the mode's line, Y
 ; MODE_W - 1, or the one under it, Y 40 + MODE_W - 1
@@ -804,13 +818,13 @@ draw_menu:
         dex
         bpl :-
 menu_text:                      ; (look: what is there drawn over)
-        ldx t_page
+        jsr m_set
         lda menu_lo,x
         sta t_ptr
         lda menu_hi,x
         sta t_ptr + 1
         jsr draw_lines
-        ldx t_page              ; "<" and ">" round the values
+        jsr m_set               ; "<" and ">" round the values
         ldy arrows_n,x
 :       tya
         sec
@@ -1242,8 +1256,8 @@ MENU_N      = 5                 ; the lines to choose on: five at the top
 ROWS        = MENU_N + 2        ; (the page's), the home team, the away team
 MENU_W      = 27
 NOTE_W      = 12                ; (its "OLD ONE GOES": menu_1)
-menu_lo:    .byte <menu_1, <menu_2
-menu_hi:    .byte >menu_1, >menu_2
+menu_lo:    .byte <menu_1, <menu_2, <menu_3
+menu_hi:    .byte >menu_1, >menu_2, >menu_3
 team22:     .byte 0, 22         ; (each team's part of tac_*)
 ; the formations' names (back in the title: each area once, lib_ix, made
 ; room for them)
@@ -1277,8 +1291,13 @@ menu_2: .byte LEN_ROW, LINE_COL, C_TEXT
         .byte MORE_ROW, LINE_COL, C_TEXT
         .byte "< MAIN SETTINGS", 0
         .byte $FF
+menu_3: .byte LEN_ROW, LINE_COL, C_TEXT ; (a league of one: m_set)
+        .byte "FORMATION", 0
+        .byte MORE_ROW, LINE_COL, C_TEXT
+        .byte "< MAIN SETTINGS", 0
+        .byte $FF
         .segment "TITLE"
-arrows_n:   .byte 4 * 40, 2 * 40
+arrows_n:   .byte 4 * 40, 2 * 40, 1 * 40
 field_at:   .byte NAME_COL, TEXT_DROP * 40 + NAME_COL       ; (the away side's lower)
 .assert TEXT_DROP * 40 + NAME_COL + FIELD_W < 256, error, "field_at"
 flag_lo:    .byte <(TCODE + FLAG_ROW * 40 + HOME_COL), <(TCODE + (FLAG_ROW + DROP) * 40 + AWAY_COL)
@@ -1485,8 +1504,9 @@ first:  ldx #0
         rts
 
 ; hole: Z set if t_row is a line not to be on - the second page's empty
-; ones (MODE_ROW's, GAME_ROW's), the first page's second line while it is
-; hidden (show_values: nothing to continue)
+; ones (MODE_ROW's, GAME_ROW's; in a league of one PLAYERS_ROW's too,
+; m_set), the first page's second line while it is hidden (show_values:
+; nothing to continue)
 hole:
         lda t_row
         ldx t_page
@@ -1496,6 +1516,10 @@ hole:
         lda t_gv
         cmp #MENU_W
 @rts:   rts
+:       cmp #1                  ; (the away team's formation: not in a
+        bne :+                  ; league of one, m_set)
+        ldx t_shown
+        rts
 :       and #$FE
         cmp #2
         rts

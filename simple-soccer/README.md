@@ -757,7 +757,10 @@ grey (the choices were all yellow after each change, which Luca found
 confusing). TEAM SETTINGS (right on it) turns to a second page of those four
 lines: each team's formation - a team chosen brings its own along -
 or RANDOM; MAIN SETTINGS (left on it)
-turns back. Each of the 40 teams has its shirt and a second one: the TED gives a
+turns back. In a league of one player it has one line, FORMATION, the
+player's: the computer's teams in a league always play their own, so an
+AWAY FORMATION there changed nothing (Luca asked what it was for);
+`tests/formpage.py` goes through both pages in plus4emu. Each of the 40 teams has its shirt and a second one: the TED gives a
 multicolour cell's own colour only the hues 0-7 (black, white, red, cyan,
 purple, green, blue, yellow) in eight shades, so the Netherlands play in
 a light red and the green teams in a dark green the grass sets off. The
