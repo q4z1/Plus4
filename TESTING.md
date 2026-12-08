@@ -158,6 +158,18 @@ and crashed in Yape and plus4emu). Test in plus4emu and Yape at least.
   lines apart by `$FF1D` alone (8 bits) takes line 304 for 48. Check the
   frames' lines on every way into a part (from the title, from a page, a
   saved game taken up), not only the usual one.
+- **Every picture after an input**: a flicker of one frame is not seen in a
+  screenshot taken "after". Take each of the next ten pictures and compare
+  the area pixel by pixel with the picture before and the one after: each
+  must be one of the two, and what should not change must not
+  (`simple-soccer/tests/flagsplit.py`, every team on both sides - only a run
+  through all of them found the slow flags; a few chosen by hand passed).
+- **Where a frame's time goes**: plus4emu run 4 us at a time
+  (`Plus4VM_Run`), the routine of the PC from the label file and the raster
+  line printed as the routine changes (`flagsplit.py` TRACE=side:from). Leave
+  out a music interrupt's code (Simple Soccer's in the zero page): with a
+  digi player it takes most of the CPU, so short routines are long there -
+  `show_rows`, 189 colour cells, took 6 ms.
 - **Same cost**: when bytes are saved, measure old against new (`work3.py`
   seeds 3 and 5); +100 cycles with the same hash is usually a table that moved
   over a page boundary - pad the saved bytes back to check, then put such tables
@@ -174,7 +186,8 @@ and crashed in Yape and plus4emu). Test in plus4emu and Yape at least.
   (builds compared), profiling (`loopprof.py`, `fprof.py`, `drawcost.py`,
   `calls.py`), `yape_smooth.py`, `loadtime.py`, `screenshots.py`.
 - `simple-soccer/tests/` - the most of them: `soak.py`, `work3.py`,
-  `snow.py`, `consistency.py`, `league.py`, `twoplayer.py` (both joysticks,
+  `snow.py`, `consistency.py`, `league.py`, `flagsplit.py` (the title's
+  flags, every picture of every change), `twoplayer.py` (both joysticks,
   all three emulators), `title_music.py`, `trailer.py`/`demo.py` (videos).
 
 ## A new project

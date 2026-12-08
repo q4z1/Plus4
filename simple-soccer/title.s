@@ -386,6 +386,11 @@ title_on:
         jsr prep
         inx
         stx t_pend
+        bne @next               ; (no value of show_values' a team's: it
+                                ; and show_rows, 12 ms under the music's
+                                ; interrupt, put change and prep over a
+                                ; frame - split too late, a frame both
+                                ; flags in the logo's red, Luca's Brazil)
 :       jsr show_values
 @next:  lda TED_LINE            ; (out of the window before the next)
         sec
@@ -667,7 +672,8 @@ skip:
 ; four lines' text at the top, a team's label and its arrows
 show_rows:
         ldx #ROWS - 1
-@row:   lda #C_DIM
+@row:   jsr s_due
+        lda #C_DIM
         cpx t_row
         bne :+
         lda #C_TEXT
@@ -708,7 +714,7 @@ show_rows:
         sta TCOL + NAME_ROW * 40 + FIELD_W,y
 @next:  dex
         bpl @row
-        rts
+        jmp s_due               ; (and after the last)
 
 ; show_values: the length's and the players' digits, the mode (training:
 ; no length, "-"), and where the joysticks go - on the second page the
@@ -961,7 +967,9 @@ prep:
         lda #0
         sta t_n                 ; (codes given)
         sta t_i
-@cell:  ldy t_i                 ; cell i: its pattern's code, a new one the
+@cell:  jsr s_due               ; (a flag of many patterns: prep over 130
+        ldy t_i                 ; lines - the split in it) cell i: its
+                                ; pattern's code, a new one the
         lda (t_ptr),y           ; first time
         tax
         lda LOC,x
@@ -1092,7 +1100,8 @@ draw_lines:
 ; split: $FF17 each flag's second shared colour while it is drawn - from
 ; the frame's row above it - and red again below them (the logo's); each
 ; written in the right border (anywhere else the TED shows a white pixel
-; there). Interrupts held off for that line at most.
+; there). Interrupts held off for that line at most (and as they were
+; after it: s_due may call it while the title is drawn with them off).
 split:
         ldx #0
 @one:   lda TED_LINE            ; (its row: from its first line, 6 lines)
@@ -1101,16 +1110,40 @@ split:
         cmp #6
         bcs @one
         lda t_2nd,x
+        php
         sei
 :       ldy $FF1E               ; (the beam's place across: the border)
         cpy #147
         bcc :-
         sta TED_COL2
-        cli
+        plp
         inx
         cpx #3
         bne @one
         rts
+
+; s_due: split now if the beam is near the home flag's row (SPLIT_HOME:
+; S_EARLY lines before it till 2 after) - before each of show_rows' lines
+; and after the last: under the music's interrupt a line takes some 33
+; raster lines, show_rows 6 ms, twice after a change of team; with change
+; and prep that was over a frame - the loop's split came too late, and a
+; frame showed both flags in the logo's red (Luca: Brazil's yellow went
+; red for a frame, then back, then the new flag). Keeps X.
+S_EARLY     = 48
+s_due:  lda $FF1C               ; (lines 256 - 311: not yet - its unused
+        lsr a                   ; bits read 1, bit 0 the line's 8th)
+        bcs @no
+        lda TED_LINE
+        sec
+        sbc #SPLIT_HOME - S_EARLY
+        cmp #S_EARLY + 3
+        bcs @no
+        txa
+        pha
+        jsr split
+        pla
+        tax
+@no:    rts
 
 ; new_code: the next free code of the set being made ready (t_k2: side *
 ; 2 + set) for pattern X, its pattern drawn there from FLAGS; the code in
