@@ -174,6 +174,14 @@ and crashed in Yape and plus4emu). Test in plus4emu and Yape at least.
   seeds 3 and 5); +100 cycles with the same hash is usually a table that moved
   over a page boundary - pad the saved bytes back to check, then put such tables
   at a fixed page.
+- **A wrong picture: the data first.** Render the ground from the build's
+  own data (map, characters, colours) as a picture, the same area as the
+  report's screenshot: if the fault is there too, it is in the data, not
+  the engine. Maps taken from another machine's memory can end in what
+  followed them there (Simple Soccer's bottom right corner: the C64's table
+  of row places, 0, 79, 158 ... as characters), and a row used twice can be
+  right in one place and wrong in the other. Then `consistency.py ends`:
+  every cell against the map.
 - **Listening samples**: a song changed is made into old and new `.mp3`
   (the model, and a plus4emu recording) for the user to hear before the build.
 

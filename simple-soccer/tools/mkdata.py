@@ -423,8 +423,9 @@ def goal_shade(px):
 
 @functools.lru_cache(None)
 def ground_and_font():
-    """the ground (79 x 67 codes) and its characters, the boards in and
-    the goals' shadows gone - cells changed get codes of their own"""
+    """the ground (79 x 68 codes: pitch.txt's 67 and one more) and its
+    characters, the boards in and the goals' shadows gone - cells changed
+    get codes of their own"""
     rows = [bytearray(r) for r in board_pitch()]
     # the benches where BENCHES says, from the C64's places (C64_BENCHES),
     # the tunnel between them - the three in the middle of the halfway
@@ -436,6 +437,20 @@ def ground_and_font():
     for (c64, _, _, _), (top, bottom, left, right) in zip(C64_BENCHES, BENCHES):
         for dy in range(bottom - top + 1):
             rows[top + dy][left:right + 1] = bytes(old[c64 + dy, x] for x in range(left, right + 1))
+    # the bottom right corner (Luca): the C64's map ends at row 66's column
+    # 72 - after it, in its last six cells, its table of the rows' places
+    # (0, 79, 158, ...), never shown there: the crowd as two rows up. And
+    # rows.txt shows row 9 (the board's shadow) between rows 62 and 63,
+    # where the stand on the right of the boards has its heads and its
+    # crowd: a gap of grass there, with the right-hand board's first cell.
+    # That row there one of its own: the shadow on the left, the heads on
+    # the right, one row lower than in 62 (grass there now) - the stand
+    # one row higher than the one on the left, as the C64's, and as at
+    # the top
+    rows[66][73:79] = rows[64][73:79]
+    rows.append(bytearray(rows[9]))
+    rows[67][73:79] = rows[62][73:79]
+    rows[62][73:79] = bytes(6)
     font = base_chars()
     # and the boards' gap beside them as well (the user): the board above
     # it ending BOARD_UP lines higher (its lines alike every second one),
